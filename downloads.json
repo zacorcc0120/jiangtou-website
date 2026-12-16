@@ -1,0 +1,16 @@
+{
+  "windows": {
+    "version": "v2.9.0",
+    "size": "281 MB",
+    "filename": "Jiangtou-Desktop-Pro-win64-v2.9.0.zip",
+    "url": "downloads/Jiangtou-Desktop-Pro-win64-v2.9.0.zip",
+    "system": "Win 10 / 11 64 位"
+  },
+  "macos": {
+    "version": "v2.9.0",
+    "size": "203 MB",
+    "filename": "Jiangtou-Desktop-Pro-macOS-v2.9.0.zip",
+    "url": "downloads/Jiangtou-Desktop-Pro-macOS-v2.9.0.zip",
+    "system": "Apple Silicon / Intel"
+  }
+}
