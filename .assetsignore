@@ -1,0 +1,10 @@
+# Only ship the browser files. The Worker is bundled separately by Wrangler.
+/.git
+/.gitignore
+/.wrangler
+/.assetsignore
+/node_modules
+/worker.js
+/wrangler.jsonc
+/functions
+/README.md
