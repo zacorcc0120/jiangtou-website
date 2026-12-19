@@ -1,0 +1,541 @@
+{
+  "schema_version": 2,
+  "agent_demo": {
+    "source": "local_fallback",
+    "live_deepseek": false,
+    "provenance": "演示输入与本地建筑师引擎实际输出，使用 DeepSeek 对话契约。未调用远程模型。",
+    "steps": [
+      {
+        "role": "user",
+        "content": "家里三代人一起住，需要4间卧室，想有个能晒太阳的天井。可以盖到三层吗？"
+      },
+      {
+        "role": "assistant",
+        "reply": "很乐意一起推敲这套江头民居方案！结合您的描述，我建议采用经典的桂北局部二层纵向院落布局，安排4间卧室并围绕中央天井组织采光通风（江头传统民居以单层与局部二层为主，已为您自动适配为正房局部二层格局）。您可以继续告诉我家里人数、是否需要书房/会客室或偏好的天井大小，也可以直接点击下方按钮立即生成三维模型看看效果。",
+        "action": "discuss",
+        "ready_prompt": "新建一套面宽18米、进深32米、4间卧室、带1个天井的局部二层纵向院落民居",
+        "summary_card": {
+          "title": "江头局部二层院落草案",
+          "specs": [
+            "4间卧室",
+            "1个中央天井",
+            "局部二层 · 18 × 32 m"
+          ]
+        },
+        "suggested_replies": [
+          "按此草案立即生成",
+          "改成局部二层",
+          "增加一个后天井"
+        ],
+        "source": "local_fallback"
+      },
+      {
+        "role": "assistant",
+        "user_confirmation": "那就不盖三层，按局部二层、4间卧室和一个天井生成吧。",
+        "reply": "好的，我已为您整理好方案思路：采用经典江头村局部二层纵向院落格局，配置4间卧室与中央采光天井（江头传统民居以单层与局部二层为主，已为您自动适配为正房局部二层格局）。正在为您立即生成三维方案！",
+        "action": "generate",
+        "ready_prompt": "新建一套面宽18米、进深32米、4间卧室、带1个天井的局部二层纵向院落民居",
+        "summary_card": {
+          "title": "江头局部二层院落草案",
+          "specs": [
+            "4间卧室",
+            "1个中央天井",
+            "局部二层 · 18 × 32 m"
+          ]
+        },
+        "suggested_replies": [
+          "按此草案立即生成",
+          "改成局部二层",
+          "增加一个后天井"
+        ],
+        "source": "local_fallback"
+      }
+    ],
+    "ready_prompt": "新建一套面宽18米、进深32米、4间卧室、带1个天井的局部二层纵向院落民居",
+    "validated_intent": {
+      "intent": "create",
+      "patch": {
+        "courtyards": "1",
+        "bedrooms": 4,
+        "width": 18.0,
+        "depth": 32.0
+      },
+      "generation_patch": {
+        "storeys": 2
+      },
+      "unsupported": [],
+      "preferences": {
+        "type_id": "linear"
+      }
+    },
+    "screen_options": "assets/keynote-ssr/screen-options-clean.png"
+  },
+  "vision_demo": {
+    "image": "assets/keynote-ssr/vision_sample.jpg",
+    "source_image": "assets/lab-comp-gable3.jpg",
+    "image_sha256": "d66cff897a62293f78b3e4b563c55b5ebb71b38f8b3c9d51fddeaf519ee5e1c5",
+    "source": "reviewed_render",
+    "provenance": "依据仓库工作台渲染图逐项判读，未调用远程识图。天井数量和材质选项用于复现，不推断实测尺寸、窗格或飞檐细节。",
+    "summary": "画面中两排单层房屋前后布置，山墙呈三级叠阶，院门有独立木构瓦檐。按纵向一天井布局复现，以灰砖、原木和深灰瓦匹配可见色调。",
+    "confidence": "medium",
+    "observations": [
+      "两排纵向院落",
+      "三级叠阶马头墙",
+      "木构带檐门",
+      "灰砖深瓦"
+    ],
+    "is_closeup": false,
+    "layout": {
+      "type_id": "linear",
+      "rows": 2,
+      "courtyards": "1",
+      "storeys": 1
+    },
+    "gable_style": "three_step_r1",
+    "eave_detail": null,
+    "gate_style": "timber",
+    "window_style": null,
+    "materials": {
+      "wall": "wall_gray_ad1",
+      "wood": "wood_natural_ad1",
+      "tile": "tile_dark_ad1",
+      "stone": "stone_gray_ad1"
+    },
+    "home_prompt": "新建一栋两排、一个天井的单层纵向院落民居，采用三级叠阶马头墙和木构带檐院门。",
+    "action_inputs": [
+      {
+        "type": "update_layout",
+        "type_id": "linear",
+        "rows": 2,
+        "courtyards": "1",
+        "storeys": 1
+      },
+      {
+        "type": "set_gable_style",
+        "style": "three_step_r1"
+      },
+      {
+        "type": "set_gate_style",
+        "style": "timber"
+      },
+      {
+        "type": "set_building_material",
+        "materials": {
+          "wall": "wall_gray_ad1",
+          "wood": "wood_natural_ad1",
+          "tile": "tile_dark_ad1",
+          "stone": "stone_gray_ad1"
+        }
+      }
+    ],
+    "actions": [
+      {
+        "type": "update_layout",
+        "params": {
+          "type_id": "linear",
+          "rows": 2,
+          "courtyards": "1",
+          "storeys": 1
+        },
+        "label": "布局 · 纵向院落民居 / 2 排房屋 / 1 个天井 / 一层"
+      },
+      {
+        "type": "set_gable_style",
+        "style": "three_step_r1",
+        "label": "马头墙 · 三级叠阶"
+      },
+      {
+        "type": "set_gate_style",
+        "style": "timber",
+        "label": "院门 · 木构带檐门"
+      },
+      {
+        "type": "set_building_material",
+        "materials": {
+          "wall": "wall_gray_ad1",
+          "wood": "wood_natural_ad1",
+          "tile": "tile_dark_ad1",
+          "stone": "stone_gray_ad1"
+        },
+        "label": "材质 · 青灰墙面 / 自然木色 / 深炭灰瓦 / 中灰石"
+      }
+    ],
+    "style_actions": [
+      {
+        "type": "set_gable_style",
+        "style": "three_step_r1",
+        "label": "马头墙 · 三级叠阶"
+      },
+      {
+        "type": "set_gate_style",
+        "style": "timber",
+        "label": "院门 · 木构带檐门"
+      },
+      {
+        "type": "set_building_material",
+        "materials": {
+          "wall": "wall_gray_ad1",
+          "wood": "wood_natural_ad1",
+          "tile": "tile_dark_ad1",
+          "stone": "stone_gray_ad1"
+        },
+        "label": "材质 · 青灰墙面 / 自然木色 / 深炭灰瓦 / 中灰石"
+      }
+    ]
+  },
+  "rag_prototypes": [
+    {
+      "case_id": "jt_zhou_shaochang",
+      "name": "周绍昌进士宅",
+      "pattern": "三合天井型堂厢式 · 两层通高挑空厅堂",
+      "summary": "参照江头村周绍昌进士宅「堂厢式 + 两层通高厅堂（实测厅高约 7.3m）」与双天井格局，首层主堂屋贯通至二层屋架并环绕三面走马楼木栏回廊。",
+      "actions": [
+        {
+          "type": "update_layout",
+          "params": {
+            "type_id": "linear",
+            "rows": 3,
+            "courtyards": "2",
+            "rear_court": "none",
+            "storeys": 2,
+            "bedrooms": 4
+          },
+          "label": "布局 · 3 排双天井 / 局部二层"
+        },
+        {
+          "type": "set_courtyard_structure",
+          "style": "double_height_hall",
+          "label": "厅堂与院落 · 周绍昌宅通高挑空厅堂"
+        },
+        {
+          "type": "set_gable_style",
+          "style": "three_step_r1",
+          "label": "马头墙 · 三级叠阶"
+        },
+        {
+          "type": "set_window_style",
+          "style": "bubujin",
+          "label": "窗棂 · 步步锦格"
+        }
+      ],
+      "action_labels": [
+        "布局 · 3 排双天井 / 局部二层",
+        "厅堂与院落 · 周绍昌宅通高挑空厅堂",
+        "马头墙 · 三级叠阶",
+        "窗棂 · 步步锦格"
+      ]
+    },
+    {
+      "case_id": "jt_jieyuandi",
+      "name": "解元第",
+      "pattern": "一正一倒座 · 内凹朝门 · 六扇隔扇门",
+      "summary": "参照江头村解元第「一正一倒座、无侧厢廊、山墙抬起内凹朝门、主堂屋六扇格扇门」的清代科举宅第形制。",
+      "actions": [
+        {
+          "type": "update_layout",
+          "params": {
+            "type_id": "linear",
+            "rows": 2,
+            "courtyards": "1",
+            "rear_court": "none",
+            "storeys": 2,
+            "bedrooms": 4
+          },
+          "label": "布局 · 2 排一天井 / 局部二层"
+        },
+        {
+          "type": "set_gate_style",
+          "style": "recessed_side_chaomen",
+          "label": "院门 · 解元第内凹朝门"
+        },
+        {
+          "type": "set_courtyard_structure",
+          "style": "six_leaf_doors",
+          "label": "厅堂与院落 · 解元第六扇格扇门"
+        },
+        {
+          "type": "set_gable_style",
+          "style": "original_r1",
+          "label": "马头墙 · 原有两级"
+        }
+      ],
+      "action_labels": [
+        "布局 · 2 排一天井 / 局部二层",
+        "院门 · 解元第内凹朝门",
+        "厅堂与院落 · 解元第六扇格扇门",
+        "马头墙 · 原有两级"
+      ]
+    },
+    {
+      "case_id": "jt_jiansheng",
+      "name": "监生宅",
+      "pattern": "一正一厢 · 正厅高檐廊与美人靠",
+      "summary": "参照江头村监生宅「一正一厢垂直围合 + 正厅高檐廊形成台地高差」与桂北美学美人靠廊凳营造特征。",
+      "actions": [
+        {
+          "type": "update_layout",
+          "params": {
+            "type_id": "single_wing",
+            "rows": 2,
+            "courtyards": "1",
+            "rear_court": "none",
+            "storeys": 1,
+            "wing": "left",
+            "bedrooms": 4
+          },
+          "label": "布局 · 监生宅一正一厢"
+        },
+        {
+          "type": "set_courtyard_structure",
+          "style": "raised_veranda",
+          "label": "厅堂与院落 · 监生宅高檐廊与美人靠"
+        },
+        {
+          "type": "set_gate_style",
+          "style": "recessed_side_chaomen",
+          "label": "院门 · 内凹朝门"
+        },
+        {
+          "type": "set_window_style",
+          "style": "straight_flower",
+          "label": "窗棂 · 直棂花心"
+        }
+      ],
+      "action_labels": [
+        "布局 · 监生宅一正一厢",
+        "厅堂与院落 · 监生宅高檐廊与美人靠",
+        "院门 · 内凹朝门",
+        "窗棂 · 直棂花心"
+      ]
+    },
+    {
+      "case_id": "jt_43",
+      "name": "江头村 43 号宅",
+      "pattern": "一正一倒 · 两侧对称厢廊典型天井式",
+      "summary": "参照江头村 43 号宅以天井为中心，由正厅、倒座与东西对称厢廊紧密围合的典型四水归堂民居形制。",
+      "actions": [
+        {
+          "type": "update_layout",
+          "params": {
+            "type_id": "linear",
+            "rows": 2,
+            "courtyards": "1",
+            "rear_court": "none",
+            "storeys": 1,
+            "bedrooms": 4
+          },
+          "label": "布局 · 43 号宅典型两排天井"
+        },
+        {
+          "type": "set_courtyard_structure",
+          "style": "standard",
+          "label": "院落 · 两侧对称游廊与居中石阶"
+        },
+        {
+          "type": "set_gate_style",
+          "style": "timber",
+          "label": "院门 · 木构带檐门"
+        }
+      ],
+      "action_labels": [
+        "布局 · 43 号宅典型两排天井",
+        "院落 · 两侧对称游廊与居中石阶",
+        "院门 · 木构带檐门"
+      ]
+    },
+    {
+      "case_id": "JT-20260928-AILIAN",
+      "name": "爱莲家祠礼制范式",
+      "pattern": "凹廊厢房门厅 · 镬耳半圆山墙 · 礼制通阶",
+      "summary": "参照江头村爱莲家祠前廊回退、三级青石踏跺、两侧门房与大跨度半圆镬耳山墙的礼制形制。",
+      "actions": [
+        {
+          "type": "update_layout",
+          "params": {
+            "type_id": "linear",
+            "rows": 2,
+            "courtyards": "1",
+            "rear_court": "none",
+            "storeys": 2,
+            "bedrooms": 4
+          },
+          "label": "布局 · 两排一天井礼制民居"
+        },
+        {
+          "type": "set_gate_style",
+          "style": "recessed_hall",
+          "label": "院门 · 凹廊厢房门厅"
+        },
+        {
+          "type": "set_gable_style",
+          "style": "rounded_arch_r1",
+          "label": "马头墙 · 半圆镬耳山墙"
+        },
+        {
+          "type": "set_courtyard_structure",
+          "style": "wide_steps",
+          "label": "院落 · 满宽通阶礼制天井"
+        }
+      ],
+      "action_labels": [
+        "布局 · 两排一天井礼制民居",
+        "院门 · 凹廊厢房门厅",
+        "马头墙 · 半圆镬耳山墙",
+        "院落 · 满宽通阶礼制天井"
+      ]
+    }
+  ],
+  "knowledge_stats": {
+    "source": "output/jiangtou-rag/local_inventory.json",
+    "basis": "本机完整索引盘点，按知识域、证据级别与类型交叉核对。索引条目、来源、原文 PDF 及原始登记记录分别统计。",
+    "entry_count": 1421,
+    "pdf_count": 11,
+    "pdfs": [
+      {
+        "filename": "乡村振兴背景下的桂北传统乡村景观设计研究_肖正奇.pdf",
+        "pages": 108,
+        "indexed_pages": 53,
+        "sha256": "2bbaf551ad0159dea07fb1899f0d67d21f4dc0bd1e6ae690314f0f32bb0f3c77"
+      },
+      {
+        "filename": "基于参数化和机器学习的桂北地区传统民居绿色设计优化研究_张欣怡.pdf",
+        "pages": 123,
+        "indexed_pages": 37,
+        "sha256": "a324dcebc0eb01f2f88d52fb176e8cf92f1a6ebdb35a5a372d94c0122a06b624"
+      },
+      {
+        "filename": "广西传统乡土建筑文化研究_熊伟.pdf",
+        "pages": 309,
+        "indexed_pages": 84,
+        "sha256": "f6a652a1d90980d56beff97f2f1b3e5a2cef50cc964288d4a2f898020d786ec9"
+      },
+      {
+        "filename": "桂北地区传统村落数字化保护更新路径研究_王操.pdf",
+        "pages": 69,
+        "indexed_pages": 36,
+        "sha256": "01fb1c9240bb7a619ccfd676aaffa1b458e1e0e2342a71594f7249736168b45c"
+      },
+      {
+        "filename": "桂北地区传统汉族民居住宅建筑被动式设计探究——以灵川县江头村为例_龚克.pdf",
+        "pages": 6,
+        "indexed_pages": 4,
+        "sha256": "a32704a027a7afe0ddcec3978568177c9f82ac6c8224d282840c9bec7dfab4cb"
+      },
+      {
+        "filename": "桂北汉族传统民居住宅建筑被动式设计研究_李静思.pdf",
+        "pages": 105,
+        "indexed_pages": 57,
+        "sha256": "3ada01e85725f6a9caff4c672c6698ff85a09ada19a80919c83f807ed260685c"
+      },
+      {
+        "filename": "桂北湘赣式乡土民宿空间功能转化设计研究_宋飞.pdf",
+        "pages": 68,
+        "indexed_pages": 34,
+        "sha256": "65a048a3e7d7927610de126fa94b5573c1a0be71a7a80e5011cf40b2865c620e"
+      },
+      {
+        "filename": "桂林传统民居单体空间布局地域性特征浅析_秦维.pdf",
+        "pages": 2,
+        "indexed_pages": 2,
+        "sha256": "c95baa30cda231bdb3e1df46e2d97bc9bc418a6c34bb1d15a8413b20c90134d7"
+      },
+      {
+        "filename": "桂林北部汉族传统民居地域特征研究_王必成.pdf",
+        "pages": 138,
+        "indexed_pages": 32,
+        "sha256": "3e066e280608cd8ba5c014aa281a783add95196553586299fc0d871ae945bae7"
+      },
+      {
+        "filename": "江头村古建筑美学思想研究_陈欧阳.pdf",
+        "pages": 84,
+        "indexed_pages": 70,
+        "sha256": "2dc411d3309b7e548ddd72860e33c02001b9b8645d899810e08f45d913249bb6"
+      },
+      {
+        "filename": "漓江流域古村落研究_蒋江生.pdf",
+        "pages": 108,
+        "indexed_pages": 54,
+        "sha256": "ae815e7376ca003122a991be5b696cdd58df9f3b3d229909095c7f3d0a5efadb"
+      }
+    ],
+    "indexed_pdf_pages": 463,
+    "desktop_base_chunks": 510,
+    "raw_record_count": 82,
+    "raw_records": {
+      "dwellings": 10,
+      "jiangtou_house_surveys": 13,
+      "components": 18,
+      "benchmarks": 10,
+      "jiangtou_sources": 6,
+      "register": 10,
+      "culture": 4,
+      "repair": 11
+    },
+    "documents": 37,
+    "chunks": 1421,
+    "domains": {
+      "surveys": 131,
+      "components": 66,
+      "physics_structure": 45,
+      "papers": 947,
+      "regulations": 7,
+      "culture": 4,
+      "photos": 217,
+      "cost_repair": 4
+    },
+    "kinds": {
+      "measurement": 25,
+      "claim": 41,
+      "case": 5,
+      "table_row": 29,
+      "gap": 17,
+      "photo": 34,
+      "photo_index": 183,
+      "study_rule": 32,
+      "case_relation": 12,
+      "style": 10,
+      "paragraph": 1022,
+      "bibliography": 11
+    },
+    "levels": {
+      "oral_or_assumption": 1339,
+      "field_measured": 9,
+      "peer_reviewed": 68,
+      "mandatory_code": 5
+    },
+    "structured_tables": 320,
+    "photo_cards": 34
+  },
+  "contract_guards": [
+    {
+      "title": "数值与零值",
+      "source": "parameter_contract.clean_patch",
+      "rule": "明间开间 bay_mid 接受 3–8 m 的有限数值。天井宽、深可显式为 0。"
+    },
+    {
+      "title": "锁定字段",
+      "source": "parameter_contract.apply_patch_params",
+      "rule": "已有方案中锁定字段沿用原值。关联约束若迫使锁定值改变，系统报冲突。"
+    },
+    {
+      "title": "布局切换与冲突",
+      "source": "parameter_contract.clean_patch / apply_patch_params",
+      "rule": "布局变更先清除旧天井尺寸、门楼、照壁和围墙的继承值。马头墙中英文别名不允许相互矛盾。"
+    },
+    {
+      "title": "意图与能力边界",
+      "source": "language_intent.validate_intent / agent_chat._heuristic_fallback",
+      "rule": "正式契约校验偏好白名单、排数与层数。建筑师可将三层建议调整为局部二层，直接提交 storeys=3 仍会报错。"
+    }
+  ],
+  "prototype_source": "app/rag_bridge.py · PROTOTYPE_CATALOG，摘要及动作是项目原型映射。",
+  "source_hashes": {
+    "agent_chat": "5b7676c97c0ee2ce719879613d98d19de64c39f64cb77fc51ea91e12c4e17344",
+    "language_intent": "192ce611df88be26e5b8dcb6092f5e7b2e99c4664e62ff4fe9627acc2cdb974c",
+    "product_language": "a596980eca28d94279e48e0575ac9ac128809a239d519f5a79d9e96b853afab1",
+    "vision_architect": "6fb04a662a6c3373c25567392789e55c7fa3147a81609241b8b5f6e50190021d",
+    "command_router": "0c3818eac087e7bf0bdd818a6667a99b06c86b768effc90800fbcf559d07c4d0",
+    "rag_bridge": "8f0268e701efc0fd5f2046a2215add0d20b20a3c04abdc8747b3b43f02200f9a",
+    "parameter_contract": "594ab58459b2bf831a38727332ecf21e218f122352d1c4b857c207b467f2b8a5"
+  }
+}

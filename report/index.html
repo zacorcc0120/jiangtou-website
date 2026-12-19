@@ -1,0 +1,762 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta name="robots" content="noindex,nofollow">
+  <link rel="icon" href="data:,">
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>江头营造：AI 驱动的桂北传统民居生成系统 · 汇报方案</title>
+  <link rel="preload" as="image" href="/assets/hero-ink-village.jpg">
+  <link rel="preload" as="image" href="/assets/atmo-photo-dusk.jpg">
+  <link rel="stylesheet" href="keynote-ssr.css?v=24delivery3">
+</head>
+<body>
+  <!-- 多层舞台底图 + 全屏 WebGL2 3D 舞台 + 2.39:1 宽银幕遮幅 -->
+  <div class="stage-bg-paper" aria-hidden="true"></div>
+  <div class="stage-bg-obsidian" aria-hidden="true"></div>
+  <div class="stage-bg-ink-cover" aria-hidden="true"></div>
+  <div class="stage-bg-cinema-photo" id="cinemaPhotoBg" aria-hidden="true"></div>
+  <canvas id="ssrCanvas" aria-label="江头营造三维建筑汇报舞台"></canvas>
+  <div class="stage-vignette" aria-hidden="true"></div>
+  <div class="stage-scrim-dark" aria-hidden="true"></div>
+  <div class="stage-scrim-paper" aria-hidden="true"></div>
+  <div class="letterbox-top" aria-hidden="true"></div>
+  <div class="letterbox-bottom" aria-hidden="true"></div>
+
+  <!-- 模拟真实用户操作的演示光标 + 点击涟漪（随翻页笔自动滑向工作台按钮并触发点击） -->
+  <div class="demo-cursor" id="demoCursor" aria-hidden="true">
+    <svg viewBox="0 0 24 24" width="26" height="26" fill="none">
+      <path d="M5 3.2L19.2 12.1L12.6 13.7L9.3 20.2L5 3.2Z" fill="#ffffff" stroke="#0d1712" stroke-width="1.6" stroke-linejoin="round"/>
+    </svg>
+    <span class="cursor-ripple" id="cursorRipple"></span>
+  </div>
+
+  <!-- P06 彩蛋：触控板点击任意单宅后浮现的平面图档案 -->
+  <aside class="drone-card" id="droneCard" aria-label="单宅建筑平面图">
+    <h3 class="slide-title" id="droneTitle">二进双层四合母宅</h3>
+    <p class="slide-body" id="droneSub">2 层 · 4 卧 · 建筑 370.34 m² · 天井 93.24 m²</p>
+    <div class="plan-svg-wrap" id="dronePlanWrap"></div>
+  </aside>
+
+  <!-- P16 专用：离线保底模式 3D 空间实时力学探针 -->
+  <div class="pro-probe-layer" id="proProbeLayer">
+    <div class="pro-probe" id="probe0"><i></i><div><b>中排南檐墙</b><span id="probeVal0">σ₁ 0.065 MPa</span></div></div>
+    <div class="pro-probe" id="probe1"><i></i><div><b>承重杉木脊檩</b><span id="probeVal1">σ_vM 7.74 MPa</span></div></div>
+    <div class="pro-probe" id="probe2"><i></i><div><b>实心青石基础</b><span id="probeVal2">131.29 / 180 kPa</span></div></div>
+  </div>
+
+  <!-- P16–P17 共享持久化真实 PRO 工作台视口（同源直嵌 /pro/?embedded=1，切页零刷新、支持现场拖动旋转与点选） -->
+  <div class="live-pro-stage" id="liveProStage" aria-label="真实 PRO 物理仿真工作台">
+    <h2 class="pro-question" id="proQuestion" aria-live="polite"></h2>
+    <iframe id="liveProIframe" title="江头营造真实 PRO 物理仿真工作台"></iframe>
+  </div>
+
+  <!-- ==================== 24 幕「四幕动静交替 · 故事型」汇报层 ==================== -->
+  <main class="act-overlay" id="actOverlay">
+
+    <!-- ==================== P01：极简居中静态水墨封面 ==================== -->
+    <section class="act-panel act-cover is-paper is-active" data-slide="0">
+      <div class="cover-inner">
+        <div class="cover-seal" aria-hidden="true">江头<br>营造</div>
+        <h1 class="slide-title cover-title">江头营造：AI 驱动的桂北传统民居生成系统</h1>
+        <div class="cover-meta">
+          <span>曹哲诚</span>
+          <span>广西师范大学</span>
+          <span>2026 年 12 月 19 日</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="act-panel field-copy is-paper" data-slide="1">
+  <div class="field-column">
+  <h2>留下一栋房子，<br>能否也留下<br>建造它的方法？</h2>
+
+  </div>
+  <figure class="field-pair"><img src="assets/keynote-field/house.jpg" alt="江头村街巷与院墙"></figure>
+  </section>
+
+
+
+    <section class="act-panel act-deck is-paper" data-slide="2">
+      <div class="deck-head">
+        <h2 class="slide-title">从一句自然语言开始，让 AI 听懂生活与古建</h2>
+      </div>
+
+      <div class="case-quad" id="aiCaseQuad">
+        <!-- 案例 01 -->
+        <article class="case-card" data-case="0">
+          <div class="cc-user">
+            <p id="case0User">“家里三代人一起住，需要 4 间卧室，想有个能晒太阳的天井。可以盖到三层吗？”</p>
+          </div>
+          <div class="cc-ai">
+            <span class="cc-ai-tag">AI 建筑师意图分析与反馈</span>
+            <p id="case0Reply">江头传统民居以单层与局部二层为主，已温和适配为「二进局部二层纵向院落」：首层安排老人卧与中央采光天井，后排局部二层设主卧，绝不僵硬拒答。</p>
+            <div class="cc-params">
+              <span>纵向院落 · linear</span><span>4 间卧室</span><span>1 个中央天井</span><span>局部二层 · 18×32 m</span>
+            </div>
+            <pre class="cc-json" id="case0Json">{ "intent": "create", "patch": { "width": 18, "depth": 32, "bedrooms": 4, "courtyards": "1" }, "generation_patch": { "storeys": 2 }, "unsupported": [] }</pre>
+          </div>
+        </article>
+
+        <!-- 案例 02 -->
+        <article class="case-card" data-case="1">
+          <div class="cc-user">
+            <p>“给爸妈养老盖个单层院子，不要楼梯，进出方便，两间卧室就行。”</p>
+          </div>
+          <div class="cc-ai">
+            <span class="cc-ai-tag">AI 建筑师意图分析与反馈</span>
+            <p>优先选用单层三开间，两侧布置卧室，减少上下楼的需要。入口高差和室内采光还需结合场地复核。</p>
+            <div class="cc-params">
+              <span>单层紧凑小院</span><span>1 层无楼梯</span><span>2 间卧室</span><span>12.1 × 9.4 m</span>
+            </div>
+            <pre class="cc-json">{ "intent": "create", "patch": { "width": 12, "depth": 10, "bedrooms": 2, "courtyards": "0" }, "generation_patch": { "storeys": 1, "rows": 1 } }</pre>
+          </div>
+        </article>
+
+        <!-- 案例 03 -->
+        <article class="case-card" data-case="2">
+          <div class="cc-user">
+            <p>“想参照江头村解元第的形制，要山墙抬起的内凹朝门和堂屋六扇格扇门。”</p>
+          </div>
+          <div class="cc-ai">
+            <span class="cc-ai-tag">AI 自动检索营造知识库 · 绑定历史原型</span>
+            <p>从本地文库检索「解元第」原型，自动组合一正一倒座布局、内凹朝门门廊与主堂屋六扇格扇门，用已收录的构造规则约束生成结果。</p>
+            <div class="cc-params">
+              <span>解元第原型</span><span>内凹朝门</span><span>六扇格扇门</span><span>两级马头墙</span>
+            </div>
+            <pre class="cc-json">{ "prototype": "jt_jieyuandi", "gate_style": "recessed_side_chaomen", "courtyard_structure": "six_leaf_doors", "gable_style": "original_r1" }</pre>
+          </div>
+        </article>
+
+        <!-- 案例 04 -->
+        <article class="case-card" data-case="3">
+          <div class="cc-user">
+            <p>“逢年过节亲戚多，想要左右两边都有厢房的大合院，再配一间喝茶看书的书房。”</p>
+          </div>
+          <div class="cc-ai">
+            <span class="cc-ai-tag">AI 建筑师意图分析与反馈</span>
+            <p>映射为桂北礼制「双侧厢房完整大合院」，自动扩展总面宽至 24.1m 以容纳东西对称厢房，围绕大天井组织起居并独立配置书房茶室。</p>
+            <div class="cc-params">
+              <span>双侧厢房 · bilateral</span><span>5 间卧室 + 书房</span><span>礼制大天井</span><span>24.1 × 22.2 m</span>
+            </div>
+            <pre class="cc-json">{ "intent": "create", "patch": { "width": 24, "depth": 22, "bedrooms": 5, "use": "study" }, "generation_patch": { "wing": "both", "storeys": 1 } }</pre>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="act-panel act-deck act-pipe-deck is-paper" data-slide="3">
+      <div class="deck-head">
+        <h2 class="slide-title">AI 如何把生活需求转成建筑参数？</h2>
+      </div>
+
+      <div class="pipe-tiers" id="aiPipeTiers">
+        <!-- 上 1/3：第一项 · 定制专属建筑转译协议 -->
+        <article class="pipe-tier is-revealed is-active-tier" data-tier="0">
+          <div class="pt-head">
+            <span class="pt-step">01</span>
+            <div class="pt-meta">
+              <h3>把大白话转成建房参数</h3>
+              <p>不直接把口语丢给大模型，而是通过专属语义映射与柔性适配规则完成转译</p>
+            </div>
+          </div>
+          <div class="pt-flow-row">
+            <div class="pt-quote">“三代人住、4 间卧室、<br>能晒太阳的天井，能盖三层吗？”</div>
+            <div class="pt-arrow" aria-hidden="true"><span>专属转译协议</span><i>→</i></div>
+            <div class="pt-spec-pills">
+              <div class="pt-pill"><b>空间槽位映射</b><span>4 卧 · 1 天井</span></div>
+              <div class="pt-pill is-adapt"><b>柔性适配规则</b><span>三层 → 局部二层</span></div>
+              <div class="pt-pill"><b>输出协议约束</b><span>结构化 JSON 交付</span></div>
+              <div class="pt-pill is-safe"><b>可行性检查</b><span>搜索候选方案</span></div>
+            </div>
+          </div>
+        </article>
+
+        <div class="pipe-conn" data-conn="1" aria-hidden="true">↓</div>
+
+        <!-- 中 1/3：第二项 · 搭建确定性规则校验层 -->
+        <article class="pipe-tier" data-tier="1">
+          <div class="pt-head">
+            <span class="pt-step">02</span>
+            <div class="pt-meta">
+              <h3>用古建规则校验，不让 AI 乱画</h3>
+              <p>把大模型与三维引擎隔离：AI 负责理解意图，确定性规则与几何内核守住古建底线</p>
+            </div>
+          </div>
+          <div class="pt-guard-grid">
+            <div class="pt-guard">
+              <span class="pt-check">✓</span>
+              <div>
+                <b>参数契约校验</b>
+                <p>硬性核验面宽 9–24 米与檐口比例，拦住越界参数</p>
+              </div>
+            </div>
+            <div class="pt-guard">
+              <span class="pt-check">✓</span>
+              <div>
+                <b>神经符号分工</b>
+                <p>AI 只管听懂自然语言，确定性几何内核负责合法落图</p>
+              </div>
+            </div>
+            <div class="pt-guard">
+              <span class="pt-check">✓</span>
+              <div>
+                <b>本地规则引擎</b>
+                <p>换山墙、改院门 0 毫秒本地直达，断网也能稳出方案</p>
+              </div>
+            </div>
+          </div>
+        </article>
+
+        <div class="pipe-conn" data-conn="2" aria-hidden="true">↓</div>
+
+        <!-- 下 1/3：第三项 · 封装多模型统一底座 -->
+        <article class="pipe-tier" data-tier="2">
+          <div class="pt-head">
+            <span class="pt-step">03</span>
+            <div class="pt-meta">
+              <h3>内置 DeepSeek，支持自由切换大模型</h3>
+              <p>底层接口完全解耦：默认内置 DeepSeek 开箱即用，同时开放 6 类通道自由切换</p>
+            </div>
+          </div>
+          <div class="pt-model-dock">
+            <div class="pt-model-primary">
+              <i class="pt-dot"></i>
+              <div>
+                <strong>内置 DeepSeek</strong>
+                <span>开箱即用 · 针对桂北古建语义调优</span>
+              </div>
+            </div>
+            <div class="pt-model-others">
+              <span class="pt-m-chip"><b>通义千问 Qwen</b><em>已适配文字 + 识图</em></span>
+              <span class="pt-m-chip"><b>智谱 GLM</b><em>长文本 + 视觉兼容</em></span>
+              <span class="pt-m-chip"><b>Google Gemini</b><em>多模态空间推理</em></span>
+              <span class="pt-m-chip"><b>OpenAI</b><em>GPT-4o 系列兼容</em></span>
+              <span class="pt-m-chip is-local"><b>本地 Ollama</b><em>支持纯离线 · 免密钥</em></span>
+              <span class="pt-m-chip"><b>自定义接口</b><em>兼容任意标准网关</em></span>
+            </div>
+          </div>
+        </article>
+      </div>
+    </section>
+
+    <section class="act-panel act-deck act-options-deck is-paper" data-slide="4">
+      <div class="deck-head">
+        <h2 class="slide-title">不满意单一草案？一次生成四套实体方案横向比选</h2>
+      </div>
+      <div class="options-stage" id="optionsStage">
+        <img id="optionsCleanImg" class="is-clean-img" src="assets/keynote-ssr/screen-options-clean.png" alt="江头营造四方案并排选择界面">
+        <!-- 精准叠合在方案 B 上的模拟选中高亮框（翻页笔按 1 下，演示光标移动过来点击！） -->
+        <div class="opt-pick-box" id="optPickBox">
+          <span class="opt-pick-badge">已选定方案 B · 进入三维设计工作台 →</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="act-panel act-interlude is-paper" data-slide="5">
+      <div class="il-wrap">
+        <h2 class="il-title">选好方案之后，<br>系统真正造出来的房子长什么样？</h2>
+        <p class="il-note">下面直接打开三维工作台，从整座宅院的施工平面，一路看到屋檐和瓦片。</p>
+      </div>
+    </section>
+
+    <section class="act-panel act-top-stage is-paper" data-slide="6">
+      <h2 class="slide-title" id="buildHeadline">三维工作台 · 建筑方案平面图</h2>
+      <p class="slide-body" id="buildSubline">选定方案载入工作台，生成带尺寸标注的平面图</p>
+    </section>
+
+    <section class="act-panel act-top-stage is-paper" data-slide="7">
+      <h2 class="slide-title" id="mvHeadline">从一栋民居到九种院落方案</h2>
+      <p class="slide-body" id="mvSubline">从单层小院到三进合院，同屏比较九组生成结果</p>
+    </section>
+
+    <section class="act-panel act-top-stage is-paper" data-slide="8">
+      <h2 class="slide-title">院落切换与平面联动</h2>
+      <aside class="wb-panel is-light wb-float-left is-shown" id="wbTopoPanel">
+        <div class="wb-head">
+          <strong>设计工作台</strong>
+        </div>
+        <div class="wb-list">
+          <div class="wb-btn is-on" data-wb-topo="0"><b>纵向二进双层母宅</b></div>
+          <div class="wb-btn" data-wb-topo="1"><b>单侧左厢围院</b></div>
+          <div class="wb-btn" data-wb-topo="2"><b>双侧厢房大合院</b></div>
+          <div class="wb-btn" data-wb-topo="3"><b>正房垂直侧厢 L 形院</b></div>
+          <div class="wb-btn" data-wb-topo="4"><b>三排双天井官第宅</b></div>
+        </div>
+        <div class="plan-svg-wrap" id="topoPlanWrap"></div>
+      </aside>
+    </section>
+
+    <section class="act-panel act-interlude is-paper" data-slide="9">
+      <div class="il-wrap">
+        <h2 class="il-title">如果屋主想换一种马头墙、院门和天井楼梯，<br>或者把青砖换个色调呢？</h2>
+      </div>
+    </section>
+
+    <section class="act-panel act-top-stage is-paper" data-slide="10">
+      <h2 class="slide-title" id="gableHeadline">山墙样式构件库</h2>
+      <p class="slide-body" id="gableSubline">支持四种桂北传统山墙，可在工作台直接切换</p>
+
+      <aside class="wb-panel is-light wb-float-left is-compact-grid" id="wbGablePanel">
+        <div class="wb-tabs"><span class="is-on">构件库</span><span>材质库</span></div>
+        <div class="wb-sec">山墙样式</div>
+        <div class="wb-grid-2">
+          <div class="wb-card" data-wb-gable="0">
+            <svg viewBox="0 0 80 42"><path d="M10 38V18H22V10H58V18H70V38" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+            <b>原有两级马头墙</b>
+          </div>
+          <div class="wb-card" data-wb-gable="1">
+            <svg viewBox="0 0 80 42"><path d="M8 38V24H18V16H28V8H52V16H62V24H72V38" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+            <b>三级叠阶马头墙</b>
+          </div>
+          <div class="wb-card" data-wb-gable="2">
+            <svg viewBox="0 0 80 42"><path d="M10 38V18Q14 14 22 14L28 8Q40 12 52 8L58 14Q66 14 70 18V38" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+            <b>双翘燕尾飞檐</b>
+          </div>
+          <div class="wb-card" data-wb-gable="3">
+            <svg viewBox="0 0 80 42"><path d="M10 38V24Q40 0 70 24V38" fill="none" stroke="currentColor" stroke-width="2.4"/></svg>
+            <b>半圆观音兜山墙</b>
+          </div>
+        </div>
+        <div class="wb-sec">飞檐样式</div>
+        <div class="wb-grid-2">
+          <div class="wb-card" data-wb-eave="0">
+            <svg viewBox="0 0 80 34"><path d="M10 26H70M14 22Q24 18 32 14L40 8L48 14Q56 18 66 22" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <b>筒瓦叠尖飞檐</b>
+          </div>
+          <div class="wb-card" data-wb-eave="1">
+            <svg viewBox="0 0 80 34"><path d="M8 14Q14 24 26 24H54Q66 24 72 14M12 18Q20 26 30 26H50Q60 26 68 18" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <b>双翘燕尾飞檐</b>
+          </div>
+          <div class="wb-card" data-wb-eave="2">
+            <svg viewBox="0 0 80 34"><path d="M12 26H68M20 26V14H60V26M28 14V9H52V14" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg>
+            <b>科举座头印斗</b>
+          </div>
+          <div class="wb-card" data-wb-eave="3">
+            <svg viewBox="0 0 80 34"><path d="M10 20Q16 24 24 24H56Q64 24 70 20M16 16H64" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg>
+            <b>素雅平脊微翘</b>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="act-panel act-top-stage is-paper" data-slide="11">
+      <h2 class="slide-title" id="gateHeadline">江头院门构件库</h2>
+      <p class="slide-body" id="gateSubline">收录六种江头村常见院门与门厅样式</p>
+
+      <aside class="wb-panel is-light wb-float-left is-compact-grid" id="wbGatePanel">
+        <div class="wb-tabs"><span class="is-on">构件库</span><span>材质库</span></div>
+        <div class="wb-sec">院门样式</div>
+        <div class="wb-grid-2">
+          <div class="wb-card" data-wb-gate="0">
+            <svg viewBox="0 0 80 42"><path d="M12 16L40 6L68 16M18 16V38M62 16V38M28 20H52V38H28Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>
+            <b>木构带檐门</b>
+          </div>
+          <div class="wb-card" data-wb-gate="1">
+            <svg viewBox="0 0 80 42"><path d="M16 14H64M22 14V38M58 14V38M30 18H50V38H30Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>
+            <b>素面木构院门</b>
+          </div>
+          <div class="wb-card" data-wb-gate="2">
+            <svg viewBox="0 0 80 42"><path d="M10 12H70V38H10Z M24 18L40 13L56 18M28 19H52V38H28Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>
+            <b>附墙木门罩</b>
+          </div>
+          <div class="wb-card" data-wb-gate="3">
+            <svg viewBox="0 0 80 42"><path d="M8 14L40 6L72 14M14 14V38M66 14V38M28 14V38M52 14V38M32 20H48V38H32Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>
+            <b>三开间高大联门</b>
+          </div>
+          <div class="wb-card" data-wb-gate="4">
+            <svg viewBox="0 0 80 42"><path d="M10 14H70M14 14V38H26V20H54V38H66V14M32 24H48V38H32Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>
+            <b>凹廊厢房门厅</b>
+          </div>
+          <div class="wb-card" data-wb-gate="5">
+            <svg viewBox="0 0 80 42"><path d="M10 38V14H22V8H58V14H70V38M28 38V19H52V38M34 22H46V38" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>
+            <b>解元第内凹朝门</b>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="act-panel act-top-stage is-paper" data-slide="12">
+      <h2 class="slide-title" id="courtHeadline">天井与院落布局</h2>
+      <p class="slide-body" id="courtSubline">收录六种江头村常见天井与厅堂布局</p>
+
+      <aside class="wb-panel is-light wb-float-left is-compact-grid" id="wbCourtPanel">
+        <div class="wb-tabs"><span class="is-on">构件库</span><span>材质库</span></div>
+        <div class="wb-sec">天井布局</div>
+        <div class="wb-grid-2">
+          <div class="wb-card" data-wb-court="0">
+            <svg viewBox="0 0 80 42"><path d="M12 8H68V36H12Z M22 8V36M58 8V36M32 30H48M32 33H48" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>
+            <b>双侧游廊天井</b>
+          </div>
+          <div class="wb-card" data-wb-court="1">
+            <svg viewBox="0 0 80 42"><path d="M12 8H68V36H12Z M12 24H68M12 28H68M12 32H68" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>
+            <b>满宽通阶天井</b>
+          </div>
+          <div class="wb-card" data-wb-court="2">
+            <svg viewBox="0 0 80 42"><path d="M12 8H68V36H12Z M26 16H54V28H26Z" fill="none" stroke="currentColor" stroke-width="2.1" stroke-dasharray="4 3"/></svg>
+            <b>开敞大天井</b>
+          </div>
+          <div class="wb-card" data-wb-court="3">
+            <svg viewBox="0 0 80 42"><path d="M12 36V10H68V36" fill="none" stroke="currentColor" stroke-width="2.1"/><circle cx="40" cy="24" r="10" fill="none" stroke="currentColor" stroke-width="2.1"/><rect x="18" y="18" width="6" height="8" fill="none" stroke="currentColor" stroke-width="1.6"/><rect x="56" y="18" width="6" height="8" fill="none" stroke="currentColor" stroke-width="1.6"/></svg>
+            <b>月亮门与砖花漏窗</b>
+          </div>
+          <div class="wb-card" data-wb-court="4">
+            <svg viewBox="0 0 80 42"><path d="M12 36V10H68V36M12 20H68M18 36L28 20M62 36L52 20" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/></svg>
+            <b>双层游廊木梯</b>
+          </div>
+          <div class="wb-card" data-wb-court="5">
+            <svg viewBox="0 0 80 42"><path d="M14 10H66V36H14Z M22 10V36M31 10V36M40 10V36M49 10V36M58 10V36M14 26H66" fill="none" stroke="currentColor" stroke-width="1.8"/></svg>
+            <b>解元第六扇格扇门</b>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="act-panel act-top-stage is-paper" data-slide="13">
+      <div id="matIntroCol">
+        <h2 class="slide-title" id="matHeadline">建筑材质库与实时替换</h2>
+        <p class="slide-body" id="matSubline">支持青砖、木材、瓦片与台基材质实时切换对比</p>
+      </div>
+
+      <aside class="wb-panel is-light wb-float-left" id="wbMatPanel">
+        <div class="wb-tabs"><span>构件库</span><span class="is-on">材质库</span></div>
+        <div class="wb-sec">材质方案</div>
+        <div class="wb-list">
+          <div class="wb-btn" data-wb-mat="1">
+            <b>粉墙黛瓦</b>
+            <div class="swatch-row"><i style="background:#ebeae4"></i><i style="background:#8e3b2e"></i><i style="background:#3b444d"></i><i style="background:#b6bec0"></i></div>
+          </div>
+          <div class="wb-btn" data-wb-mat="2">
+            <b>暖木浅砖</b>
+            <div class="swatch-row"><i style="background:#d6bfa2"></i><i style="background:#e0a960"></i><i style="background:#8e604c"></i><i style="background:#dfcfb5"></i></div>
+          </div>
+          <div class="wb-btn" data-wb-mat="3">
+            <b>深灰现代</b>
+            <div class="swatch-row"><i style="background:#9eb3bc"></i><i style="background:#4b403e"></i><i style="background:#434c56"></i><i style="background:#6d8e58"></i></div>
+          </div>
+          <div class="wb-btn" data-wb-mat="0">
+            <b>江头青砖原色</b>
+            <div class="swatch-row"><i style="background:#6d7673"></i><i style="background:#9d5f32"></i><i style="background:#4c5660"></i><i style="background:#8a928c"></i></div>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="act-panel act-top-stage act-movie-stage is-paper" data-slide="14">
+      <h2 class="slide-title">第一人称室内外漫游</h2>
+
+    </section>
+
+    <section class="act-panel act-top-stage is-paper" data-slide="15">
+      <h2 class="slide-title">建筑实体剖切查看</h2>
+      <aside class="wb-panel is-light wb-float-left is-shown" id="wbLaserPanel">
+        <div class="wb-head"><strong>设计工作台</strong></div>
+        <div class="wb-list">
+          <div class="wb-btn is-on" data-wb-laser="0"><b>完整建筑实体</b></div>
+          <div class="wb-btn" data-wb-laser="1"><b>X 轴剖切</b></div>
+          <div class="wb-btn" data-wb-laser="2"><b>Z 轴剖切</b></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="act-panel act-top-stage is-paper" data-slide="16">
+      <h2 class="slide-title">建筑分层拆解与细部查看</h2>
+      <aside class="wb-panel is-light wb-float-left is-shown" id="wbExplodePanel">
+        <div class="wb-head"><strong>设计工作台</strong></div>
+        <div class="wb-list">
+          <div class="wb-btn is-on" data-wb-exp="0"><b>四层结构拆解</b></div>
+          <div class="wb-btn" data-wb-exp="1"><b>马头墙压顶细部</b></div>
+          <div class="wb-btn" data-wb-exp="2"><b>曲面小青瓦细部</b></div>
+          <div class="wb-btn" data-wb-exp="3"><b>穿斗木构架细部</b></div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="act-panel act-interlude is-paper" data-slide="17">
+      <div class="il-wrap">
+        <h2 class="il-title">大模型最容易犯的错，是“凭空编造古建”。<br>如果每一处形制与尺寸，都能直接翻回原版学术论文呢？</h2>
+        <div class="il-metric-row">
+          <span>内置 11 篇原版学术 PDF</span>
+          <i></i>
+          <span>1,421 条结构化营造依据</span>
+        </div>
+      </div>
+    </section>
+
+    <section class="act-panel act-wb-page is-paper" data-slide="18">
+      <aside class="wb-panel is-light is-wide-panel is-shown" id="wbLibPanel">
+        <div class="wb-head"><strong>江头营造文库</strong><span class="field-count">11 篇论文 · 1,421 条依据</span></div>
+        <div class="wb-lib-tabs">
+          <span class="wb-lib-btn is-on" data-wb-hbim="0">王必成 · 马头墙</span>
+          <span class="wb-lib-btn" data-wb-hbim="1">熊伟 · 穿斗杉木</span>
+          <span class="wb-lib-btn" data-wb-hbim="2">龚克 · 天井拔风</span>
+          <span class="wb-lib-btn" data-wb-hbim="3">陈欧阳 · 青砖布局</span>
+        </div>
+        <div class="wb-lib-body">
+          <div class="pdf-plate-frame" id="pdfPlateBox">
+            <img id="pdfPlateImg" src="/assets/screen-library.png" alt="学术论文原页实证">
+          </div>
+          <div class="wb-lib-copy">
+            <h3 id="hbimTitle">马头墙叠阶与封火山墙尺度</h3>
+            <p id="hbimText">王必成记录了桂北山墙的组合形式。系统把叠阶数量设为可变参数，在同一栋宅院上比较两级与三级收口。</p>
+          </div>
+        </div>
+      </aside>
+    </section>
+
+    <section class="act-panel act-interlude is-paper" data-slide="19">
+      <div class="il-wrap is-wide">
+        <h2 class="il-title">除了帮人画图，这套系统在研究上沉淀了什么？</h2>
+        <div class="il-tri-grid">
+          <article class="il-card">
+            <span class="il-num">01</span>
+            <h3>纸面测绘变可计算规则</h3>
+            <p>把散落在论文与实地调研里的桂北营造规律，整理成可验证的参数逻辑。</p>
+          </article>
+          <article class="il-card">
+            <span class="il-num">02</span>
+            <h3>大模型与几何内核分工</h3>
+            <p>AI 负责听懂自然语言和检索文献，确定性几何内核守住古建构造底线。</p>
+          </article>
+          <article class="il-card">
+            <span class="il-num">03</span>
+            <h3>可迁移的乡土建房方法</h3>
+            <p>替换地方文献与构件库，就能复用到徽派、闽南等其他传统村落。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="act-panel act-pro-shell" data-slide="20">
+
+
+      <div class="pro-fallback-wrap">
+      <header class="pro-topbar">
+        <div class="pro-brand">
+          <span class="pro-badge">PRO</span>
+          <strong>江头建筑 · 结构有限元工作台</strong>
+          <span class="pro-model-tag">纵向二进双层实心民居 · 18.1 × 25.0 m</span>
+        </div>
+        <nav class="pro-modules">
+          <span class="pro-mod-pill is-on"><i></i>结构 FEM</span>
+          <span class="pro-mod-pill"><i></i>辐射热工</span>
+          <span class="pro-mod-pill"><i></i>拔风流场</span>
+          <span class="pro-mod-pill"><i></i>采光 DF</span>
+        </nav>
+        <div class="pro-status-chip" id="femConvBanner">✓ FEM 求解收敛 · 816.6 ms · 6,785 节点 · 5,721 单元 · 残差 9.80e-13</div>
+      </header>
+
+      <div class="pro-body">
+        <aside class="pro-left">
+          <div class="pro-card">
+            <div class="pro-sec-head"><h4>1. 荷载工况组合</h4><span>GB 50009 / 50011</span></div>
+            <div class="pro-case-item is-on" data-pro-fem="gravity">
+              <strong>基本恒活组合 (1.3D + 1.5L)</strong>
+              <span>小青瓦无望板屋面 + 楼面活载</span>
+            </div>
+            <div class="pro-case-item" data-pro-fem="seismic">
+              <strong>桂林灵川 6 度设防地震 (1.0D+0.5L+1.3E)</strong>
+              <span>GB 50011 附录 A · 0.05g 水平地震</span>
+            </div>
+            <div class="pro-case-item" data-pro-fem="wind">
+              <strong>桂林 50 年一遇强风 (1.3D + 1.5W)</strong>
+              <span>GB 50009 附录 E · w₀ = 0.30 kN/m²</span>
+            </div>
+          </div>
+
+          <div class="pro-card">
+            <div class="pro-sec-head"><h4>2. 材料本构与榫卯刚度</h4><span>GB 50003 / 50005</span></div>
+            <div class="pro-kv"><span>青砖砌体本构</span><b>江头历史青砖 (fc 1.25 / ft 0.14 MPa)</b></div>
+            <div class="pro-kv"><span>杉木直榫半刚性</span><b>K_θ = 320 kN·m/rad</b></div>
+            <div class="pro-kv"><span>Q4 平面应力网格</span><b>6,785 节点 · 12,346 DOF</b></div>
+            <div class="pro-kv"><span>实心青石基础</span><b>14 道承重墙 100% 落地</b></div>
+          </div>
+        </aside>
+
+        <div class="pro-center-hud">
+          <div class="pro-v-legend" id="femLegend">
+            <div class="pro-v-title">Von Mises<br>应力 (MPa)</div>
+            <div class="pro-v-scale">
+              <div class="pro-v-bar is-rainbow"></div>
+              <div class="pro-v-ticks">
+                <span id="femLegMax">0.278</span>
+                <span>0.210</span>
+                <span>0.140</span>
+                <span>0.070</span>
+                <span>0.000</span>
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="pro-right">
+          <div class="pro-kpi-grid">
+            <div class="pro-kpi"><span>青砖最大主拉 σ₁</span><strong class="is-safe" id="proFemS1">0.065 MPa</strong><small>抗拉限值 ft = 0.14 MPa</small></div>
+            <div class="pro-kpi"><span>青砖最大等效 σ_vM</span><strong class="is-cyan" id="proFemVm">0.278 MPa</strong><small>抗压限值 fc = 1.25 MPa</small></div>
+            <div class="pro-kpi"><span>杉木梁最大应力</span><strong class="is-warn" id="proFemBeam">7.742 MPa</strong><small>杉木设计值 fm = 10.0 MPa</small></div>
+            <div class="pro-kpi"><span>实心基础基底压</span><strong class="is-safe" id="proFemBase">131.3 kPa</strong><small id="proFemBaseSub">地基承载力限值 180 kPa</small></div>
+          </div>
+
+          <div class="pro-card">
+            <div class="pro-sec-head"><h4>关键控制构件诊断</h4><span id="proFemCounts">安全 23 · 关注 36</span></div>
+            <div class="pro-alert-box is-cyan"><strong id="proCritWallTitle">砖墙应力极值：中排南檐墙</strong><p id="proCritWallDesc">最大主拉应力 σ₁ = 0.065 MPa，14 道承重墙 100% 落地。</p></div>
+            <div class="pro-alert-box is-warn"><strong id="proCritBeamTitle">木梁控制构件：穿斗杉木主檩</strong><p id="proCritBeamDesc">最大等效应力 7.742 MPa（&lt; 10.0 MPa），节点刚度 K_θ = 320 kN·m/rad。</p></div>
+          </div>
+
+          <div class="pro-card pro-member-card">
+            <div class="pro-sec-head"><h4>逐构件有限元验算清单</h4><span>GB 50007 复核</span></div>
+            <div class="pro-member-list" id="proMemberList"></div>
+          </div>
+        </aside>
+      </div>
+      </div>
+    </section>
+
+    <section class="act-panel act-pro-shell" data-slide="21">
+
+
+      <div class="pro-fallback-wrap">
+      <header class="pro-topbar">
+        <div class="pro-brand">
+          <span class="pro-badge">PRO</span>
+          <strong>江头建筑 · 被动式气候仿真工作台</strong>
+          <span class="pro-model-tag">桂林 57957 典型气象年 · 25.45°N</span>
+        </div>
+        <nav class="pro-modules" id="proEnvModules">
+          <span class="pro-mod-pill"><i></i>结构 FEM</span>
+          <span class="pro-mod-pill is-on" data-env-tab="thermal"><i></i>辐射热工</span>
+          <span class="pro-mod-pill" data-env-tab="airflow"><i></i>拔风流场</span>
+          <span class="pro-mod-pill" data-env-tab="daylight"><i></i>采光 DF</span>
+        </nav>
+        <div class="pro-status-chip" id="envConvBanner">✓ 瞬态热工收敛 · 3,284 ms · Crank-Nicolson 24h 有限差分</div>
+      </header>
+
+      <div class="pro-body">
+        <aside class="pro-left">
+          <div class="pro-card">
+            <div class="pro-sec-head"><h4>1. 气候仿真工况切换</h4><span>ASHRAE / GB 50033</span></div>
+            <div class="pro-case-item is-on" data-pro-env="thermal"><strong>辐射热工 · 夏至典型设计日</strong><span>24h 青砖瞬态蓄热衰减与延迟求解</span></div>
+            <div class="pro-case-item" data-pro-env="south"><strong>拔风流场 · 夏季南风耦合</strong><span>19 分区 42 通道多区通风网络</span></div>
+            <div class="pro-case-item" data-pro-env="calm"><strong>拔风流场 · 静风纯热压烟囱</strong><span>无外风天井温差热压被动通风</span></div>
+            <div class="pro-case-item" data-pro-env="daylight"><strong>天然采光 · 屋面透视 DF%</strong><span>GB 50033 桂林 Ⅳ 类光气候 0.75m 工作面</span></div>
+          </div>
+
+          <div class="pro-card">
+            <div class="pro-sec-head"><h4>2. 物理模型边界条件</h4><span id="envStdCode">GB 50176</span></div>
+            <div class="pro-kv"><span>围护热工构造</span><b id="envBound0">240mm 实心青砖 + 小青瓦屋面</b></div>
+            <div class="pro-kv"><span>数值求解方法</span><b id="envBound1">Crank-Nicolson 隐式瞬态导热</b></div>
+            <div class="pro-kv"><span>当前模拟状态</span><b id="envBound2">桂林夏至 13:00 正午强辐射</b></div>
+          </div>
+        </aside>
+
+        <div class="pro-center-hud">
+          <div class="pro-v-legend" id="envLegend">
+            <div class="pro-v-title" id="envLegTitle">外墙温度<br>T_sa (°C)</div>
+            <div class="pro-v-scale">
+              <div class="pro-v-bar is-magma" id="envLegBar"></div>
+              <div class="pro-v-ticks"><span id="envLegMax">40.1</span><span id="envLegMid">33.0</span><span id="envLegMin">25.1</span></div>
+            </div>
+          </div>
+        </div>
+
+        <aside class="pro-right">
+          <div class="pro-kpi-grid">
+            <div class="pro-kpi"><span id="envKpi0Lbl">外墙综合峰值 T_sa</span><strong class="is-warn" id="envKpi0Val">40.1 °C</strong><small id="envKpi0Sub">室外干球峰值 34.3 °C</small></div>
+            <div class="pro-kpi"><span id="envKpi1Lbl">内壁恒稳温度 T_int</span><strong class="is-safe" id="envKpi1Val">27.1 °C</strong><small id="envKpi1Sub">全天波幅仅 1.34 °C</small></div>
+            <div class="pro-kpi"><span id="envKpi2Lbl">青砖衰减倍数 ν₀</span><strong class="is-cyan" id="envKpi2Val">11.28 ×</strong><small id="envKpi2Sub">热惰性指标 D = 3.12</small></div>
+            <div class="pro-kpi"><span id="envKpi3Lbl">峰值相位延迟 φ₀</span><strong class="is-safe" id="envKpi3Val">8.0 h</strong><small id="envKpi3Sub">白天蓄热、夜间散热</small></div>
+          </div>
+
+          <div class="pro-card" id="proThermalChartCard">
+            <div class="pro-sec-head"><h4>24h 青砖瞬态温度波衰减曲线</h4><span id="proThClock">13:00</span></div>
+            <svg class="thermal-svg" viewBox="0 0 380 106" aria-label="24 小时青砖衰减曲线">
+              <line x1="12" y1="90" x2="368" y2="90" stroke="rgba(148,174,200,0.22)" stroke-width="1"/>
+              <line x1="12" y1="52" x2="368" y2="52" stroke="rgba(148,174,200,0.12)" stroke-dasharray="3 3" stroke-width="1"/>
+              <path id="svgTsa" fill="none" stroke="#f59e0b" stroke-width="2.4"/>
+              <path id="svgTout" fill="none" stroke="#38bdf8" stroke-width="1.8"/>
+              <path id="svgTint" fill="none" stroke="#36b37e" stroke-width="2.5"/>
+              <line id="svgNeedle" x1="204" y1="8" x2="204" y2="96" stroke="#fde68a" stroke-width="1.6" stroke-dasharray="3 2"/>
+              <text x="16" y="14" fill="#f59e0b" font-size="10">外墙 T_sa 40.1°C</text>
+              <text x="148" y="14" fill="#38bdf8" font-size="10">室外 T_out 34.3°C</text>
+              <text x="272" y="14" fill="#36b37e" font-size="10">内壁 T_int 27.1°C</text>
+            </svg>
+          </div>
+
+          <div class="pro-card">
+            <div class="pro-sec-head"><h4>被动式物理机制诊断</h4><span>工程量化结论</span></div>
+            <div class="pro-alert-box is-safe"><strong id="envDiag0Title">240mm 青砖蓄热削峰与 8 小时延迟</strong><p id="envDiag0Desc">在桂林夏至 24h 模拟工况下，240mm 实心青砖墙将外表面 40.1°C 高温波衰减 11.28 倍并延迟 8 小时。</p></div>
+            <div class="pro-alert-box is-cyan"><strong id="envDiag1Title">方法来源与模拟口径边界</strong><p id="envDiag1Desc">依据桂北传统民居被动式设计研究构建仿真模型；当前全部数值为系统 PRO 求解器方案模拟结果。</p></div>
+          </div>
+        </aside>
+      </div>
+      </div>
+    </section>
+
+    <section class="act-panel act-side is-paper" data-slide="22">
+      <div class="side-col is-wide">
+        <h2 class="slide-title">设计成果交付</h2>
+        <dl class="delivery-formats" aria-label="设计文件导出格式">
+          <div><dt>3DM</dt><dd>Rhino 三维模型</dd></div>
+          <div><dt>DXF</dt><dd>CAD 平面、立面与剖面图</dd></div>
+          <div><dt>GLB</dt><dd>跨软件三维模型交换</dd></div>
+        </dl>
+        <p class="delivery-notes">工程量清单 · 模拟报告 · 文献依据 · A3 展板</p>
+        <div class="delivery-thumb" id="deliveryThumb" data-peek-src="/assets/screen-board-clean.png">
+          <img src="/assets/screen-board-clean.png" alt="A3 学术展板实景">
+        </div>
+      </div>
+    </section>
+
+    <section class="act-panel act-finale-art" data-slide="23">
+      <div class="finale-photo-layer" aria-hidden="true"></div>
+      <div class="finale-scrim" aria-hidden="true"></div>
+      <div class="finale-col">
+        <span class="finale-seal">江头营造</span>
+        <h2 class="slide-title finale-title">让桂北传统营造，<br>在今天继续生长</h2>
+        <p class="slide-body finale-sub">扫码访问 jiangtou.tech，在线体验或免费下载 Windows / macOS 客户端。<br>感谢聆听，欢迎交流。</p>
+        <div class="finale-qr-card">
+          <div class="qr-solo">
+            <img src="assets/qr-jiangtou.svg" alt="扫码访问江头营造官网 https://jiangtou.tech">
+          </div>
+          <div class="finale-qr-meta">
+            <strong>jiangtou.tech</strong>
+            <span>江头营造官方网站</span>
+            <span>曹哲诚  广西师范大学</span>
+          </div>
+        </div>
+      </div>
+    </section>
+
+  </main>
+
+  <!-- 隐藏 24 幕演讲者速跳目录（按 O / Tab 呼出） -->
+  <div class="overview-modal" id="overviewModal" role="dialog" aria-modal="true" aria-label="24 幕汇报速跳目录">
+    <div class="ov-head">
+      <h3>江头营造 · 四幕动静交替汇报目录（演讲者后台）</h3>
+      <div class="ov-meta">
+        <span id="ovStepStatus">当前：P01 / 24 · 第 1/1 步</span>
+        <span id="elapsedClock">演讲计时 00:00</span>
+        <button type="button" class="ov-close-btn" id="btnCloseOverview">关闭 Esc</button>
+      </div>
+    </div>
+    <div class="ov-grid" id="ovGrid"></div>
+    <div class="ov-hotkeys">
+      <strong>翻页笔全流程操作</strong>
+      <span>→ / Space / PageDown：自动移动光标点击工作台并步进</span>
+      <span>← / PageUp：回退上一步</span>
+      <span>Shift + ←/→：整页直跳</span>
+      <span>O / Tab：目录与计时 · F 全屏 · H 隐字 · M 声效 · R 复位 · V 放大或还原工作台、展板、原页</span>
+    </div>
+  </div>
+
+  <!-- 高清放大灯箱 -->
+  <div class="img-lightbox" id="imgLightbox" role="dialog" aria-modal="true" aria-label="高清放大预览">
+    <img id="lightboxImg" src="" alt="">
+  </div>
+
+  <nav id="shareNav" aria-label="汇报翻页">
+    <button id="sharePrev" aria-label="上一步">←</button><button id="shareMenu">目录</button><button id="shareNext" aria-label="下一步">→</button>
+  </nav>
+  <script type="module" src="keynote-ssr-engine.js?v=24delivery3"></script>
+</body>
+</html>
