@@ -1,3 +1,4 @@
+import { framingDistance } from './model-loader.js';
 /* ==========================================================================
    江头营造 · 桌面端同源 24h 实时光照演进剧场 (daycycle3d.js)
    鼠标横向滑动或滚轮推进即可实时扫过桂林江头村一整天：
@@ -262,6 +263,7 @@ function initDayCycle3D() {
     targetP: 0.22,
     curP: 0.22,
     pointerActive: false,
+    scrollP: 0,
     mouseY: 0,
     dragYaw: 0,
     curYaw: 0.62,
@@ -336,8 +338,9 @@ function initDayCycle3D() {
     state.curYaw += (targetYaw - state.curYaw) * damp;
     state.curPitch += (targetPitch - state.curPitch) * damp;
 
-    const radius = 33.5;
+    const radius = framingDistance(camera, 34);
     const lookY = 3.5;
+    scene.fog.density = 0.0085 * 33.5 / radius;
     camera.position.set(
       Math.sin(state.curYaw) * Math.cos(state.curPitch) * radius,
       lookY + Math.sin(state.curPitch) * radius,
@@ -354,7 +357,9 @@ function initDayCycle3D() {
 
   window.jtDayCycle3D = {
     setScrollProgress(p) {
+      if (Math.abs(p - state.scrollP) > 0.055) state.pointerActive = false;
       if (!state.pointerActive) {
+        state.scrollP = p;
         state.targetP = clamp(p, 0, 1);
       }
     },

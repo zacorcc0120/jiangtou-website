@@ -42,7 +42,7 @@
 
   /* ---------- 2. 权威单一主循环：Lenis 惯性平滑滚动 × GSAP Ticker ---------- */
   let lenis = null;
-  if (!prefersReduced && typeof window.Lenis !== 'undefined') {
+  if (!prefersReduced && finePointer && typeof window.Lenis !== 'undefined') {
     lenis = new window.Lenis({
       lerp: 0.075,
       wheelMultiplier: 0.92,
@@ -269,7 +269,7 @@
   const heroBgImg = document.getElementById('heroBgImg');
   const heroContent = document.getElementById('heroContent');
 
-  if (!prefersReduced && finePointer) {
+  if (!prefersReduced) {
     masterCinema?.addEventListener('pointermove', (ev) => {
       const r = masterCinema.getBoundingClientRect();
       heroMouse.tx = ((ev.clientX - r.left) / Math.max(1, r.width) - 0.5) * 2;
@@ -306,6 +306,25 @@
       });
       plate.addEventListener('pointerleave', () => { plate.style.transform = ''; });
     });
+  }
+
+  // Touch has no hover phase. Start the same local highlight on contact
+  // and release it when the browser takes over the vertical scroll.
+  if (!finePointer && !prefersReduced) {
+    for (const hit of document.querySelectorAll('.lux-card,.magnetic-btn,.pbr-tile,.tilt-plate')) {
+      hit.addEventListener('pointerdown', ev => {
+        const r = hit.getBoundingClientRect();
+        const x = ev.clientX - r.left, y = ev.clientY - r.top;
+        for (const prefix of ['--c','--s']) {
+          hit.style.setProperty(prefix + 'x', x + 'px');
+          hit.style.setProperty(prefix + 'y', y + 'px');
+        }
+        hit.style.transform = 'perspective(700px) rotateX(' + (3 - 6*y/r.height) + 'deg) rotateY(' + (6*x/r.width - 3) + 'deg) scale(.98)';
+      }, { passive: true });
+      for (const type of ['pointerup', 'pointercancel', 'pointerleave']) {
+        hit.addEventListener(type, () => { hit.style.transform = ''; });
+      }
+    }
   }
 
   /* ---------- 7. Plasticity CAD 玉青扫描线图像转场 ---------- */
@@ -508,7 +527,7 @@
     hero: 0.0,
     wf: [0.235, 0.355, 0.490, 0.642],
     assemble: 0.775,
-    explode: 0.880,
+    explode: 0.905,
     section: 0.978,
   };
 
@@ -533,13 +552,13 @@
         left: s1.left - vp.left,
         top: s1.top - vp.top,
         width: Math.max(260, s1.width),
-        height: Math.max(260, s1.height),
+        height: Math.max(180, s1.height),
       },
       r2: {
         left: s2.left - vp.left,
         top: s2.top - vp.top,
-        width: Math.max(320, s2.width),
-        height: Math.max(280, s2.height),
+        width: Math.max(240, s2.width),
+        height: Math.max(180, s2.height),
       },
     };
   }
@@ -622,6 +641,9 @@
       mcWorkflowLeft.style.pointerEvents = wfVis > 0.55 ? 'auto' : 'none';
     }
 
+    if (mcWorkflowLeft) mcWorkflowLeft.inert = wfVis < 0.5;
+    if (heroContent) heroContent.inert = heroFade > 0.65;
+    if (mcAnatomyHeader) mcAnatomyHeader.inert = masterProgress < 0.72;
     const wfNorm = clamp((masterProgress - 0.180) / 0.460, 0, 1);
     if (wfRailFill) wfRailFill.style.transform = `scaleY(${(0.18 + wfNorm * 0.82).toFixed(4)})`;
     const activeIdx = masterProgress < 0.285 ? 0 : (masterProgress < 0.425 ? 1 : (masterProgress < 0.545 ? 2 : 3));
@@ -673,7 +695,7 @@
     }
 
     if (mcAppDialog) {
-      const dialogY = -optT * 104 - zoomT * 34;
+      const dialogY = -optT * (innerWidth <= 1024 ? 67 : 104) - zoomT * 34;
       const dialogOp = 1 - smoothstep(0.0, 0.50, zoomT);
       mcAppDialog.style.transform = `translate3d(0, ${dialogY.toFixed(1)}px, 0) scale(${(1 - zoomT * 0.05).toFixed(4)})`;
       mcAppDialog.style.opacity = dialogOp.toFixed(3);
@@ -759,6 +781,7 @@
   }
 
   window.jtMasterCinema = {
+    poseAt: compute3DParams,
     isPinned: () => masterPinned && Boolean(masterST),
     getProgress: () => masterProgress,
     sync3D() {
@@ -790,6 +813,7 @@
   };
 
   wfButtons.forEach(btn => {
+    btn.setAttribute('aria-label', btn.querySelector('strong').textContent);
     btn.addEventListener('click', () => {
       const idx = Number(btn.dataset.wf || 0);
       if (masterPinned && masterST) {
@@ -812,6 +836,8 @@
     const gsap = window.gsap;
     const ScrollTrigger = window.ScrollTrigger;
     const mm = gsap.matchMedia();
+    ScrollTrigger.config({ ignoreMobileResize: true });
+    document.documentElement.classList.add('cinema-ready');
 
     // 9B. Apple 扩幕进入动效（后续三维舞台进入视野时如摄影机推幕般平滑张开）
     ['#macroStageWrap', '#dayCycleWrap', '#proStageWrap', '#libViewport'].forEach(sel => {
@@ -859,8 +885,8 @@
       });
     });
 
-    // 9D. 桌面宽屏专属一镜到底锁屏剧场（移动端自动降级为自然三段式垂直排版）
-    mm.add('(min-width: 1025px)', () => {
+    // 9D. 桌面与触屏共用同一条滚动时间轴
+    mm.add('all', () => {
       // 确保变形画框位于 .mc-viewport 直接子节点
       if (mcViewport && mcMorphStage && mcMorphStage.parentElement !== mcViewport) {
         mcViewport.appendChild(mcMorphStage);
@@ -872,7 +898,7 @@
         masterST = ScrollTrigger.create({
           trigger: masterCinema,
           start: 'top top',
-          end: '+=780%',
+          end: () => '+=' + Math.round(mcViewport.clientHeight * (innerWidth <= 1024 ? 6 : 7.8)),
           pin: true,
           scrub: 0.72,
           anticipatePin: 1,
@@ -886,6 +912,10 @@
         renderMasterCinema(masterST.progress || 0);
       }
 
+      return () => { masterPinned = false; masterST = null; };
+    });
+
+    mm.add('(min-width: 1025px)', () => {
       // 剧场 3：极致精模微距巡航（锁屏滚轮飞越 房檐 → 曲面瓦 → 门窗 → 青砖石基）
       const macroPin = document.getElementById('macroCinemaPin');
       if (macroPin) {
@@ -931,40 +961,25 @@
         });
       }
 
-      return () => {
-        masterPinned = false;
-        masterST = null;
-      };
     });
 
-    // 移动端 / 窄屏自然堆叠：将 3D 画布直接嵌入三维解剖槽位，零错位零溢出
     mm.add('(max-width: 1024px)', () => {
-      masterPinned = false;
-      masterST = null;
-      // Use the visible canvas as the scroll range on touch screens.
-      for (const [id, api] of Object.entries({
-        jiangtouCanvas3d: 'jtBrand3D', macroCanvas3d: 'jtMacro3D',
-        dayCycleCanvas3d: 'jtDayCycle3D', proSimCanvas: 'jtProSim3D'
-      })) {
-        const canvas = document.getElementById(id);
-        if (!canvas) continue;
+      // Keep the model and its controls in sight while progressing through each scene.
+      for (const [id, api, length] of [
+        ['macroStageWrap', 'jtMacro3D', 1.65],
+        ['dayCycleWrap', 'jtDayCycle3D', 1.2],
+        ['proStageWrap', 'jtProSim3D', 1.65]
+      ]) {
+        const stage = document.getElementById(id);
+        if (!stage) continue;
         const sync = self => window[api]?.setScrollProgress?.(self.progress);
         ScrollTrigger.create({
-          trigger: canvas.parentElement, start: 'top 78%', end: 'bottom 22%',
-          onUpdate: sync, onRefresh: sync
+          trigger: stage, pin: true, pinType: 'transform', pinSpacing: 'padding', anticipatePin: 1,
+          start: () => 'top ' + Math.max(64, (innerHeight - stage.offsetHeight) / 2) + 'px',
+          end: () => '+=' + Math.round(innerHeight * length),
+          onUpdate: sync, onRefresh: sync, invalidateOnRefresh: true
         });
       }
-      gsap.to('.hero-title', { yPercent: -22, opacity: 0, ease: 'none',
-        scrollTrigger: { trigger: '.mc-hero-overlay', start: 'top top', end: 'bottom 30%', scrub: true }
-      });
-      if (mcSlotAnatomy && mcMorphStage && mcMorphStage.parentElement !== mcSlotAnatomy) {
-        mcSlotAnatomy.appendChild(mcMorphStage);
-      }
-      if (mcMorphStage) {
-        mcMorphStage.removeAttribute('style');
-      }
-      window.jtBrand3D?.resetStandalone?.();
-      requestAnimationFrame(() => window.jtBrand3D?.resizeTo?.());
     });
 
     ScrollTrigger.addEventListener('refreshInit', () => {
@@ -1048,6 +1063,10 @@
       navToggle.setAttribute('aria-expanded', String(open));
       if (open) header?.classList.add('is-scrolled');
     };
+    window.matchMedia('(max-width: 1024px)').addEventListener('change', () => setDrawerOpen(false));
+    document.addEventListener('keydown', ev => {
+      if (ev.key === 'Escape' && !mobileDrawer.hidden) { setDrawerOpen(false); navToggle.focus(); }
+    });
     navToggle.addEventListener('click', () => setDrawerOpen(mobileDrawer.hidden));
     mobileDrawer.querySelectorAll('a').forEach(a => a.addEventListener('click', () => setDrawerOpen(false)));
   }
@@ -1188,7 +1207,7 @@
   });
   restartLibTour();
 
-  if (!prefersReduced && finePointer) {
+  if (!prefersReduced) {
     document.querySelectorAll('.lux-card').forEach(card => {
       card.addEventListener('pointermove', (ev) => {
         const r = card.getBoundingClientRect();
@@ -1228,7 +1247,7 @@
       else libLoupeLens.style.backgroundImage = `url("${activeLibSrc}")`;
     });
 
-    libViewport.addEventListener('pointermove', (ev) => {
+    const moveLens = (ev) => {
       if (!loupeEnabled) return;
       const r = libViewport.getBoundingClientRect();
       const x = clamp(ev.clientX - r.left, 0, r.width);
@@ -1239,6 +1258,13 @@
       libLoupeLens.style.backgroundSize = `${(r.width * zoom).toFixed(1)}px ${(r.height * zoom).toFixed(1)}px`;
       libLoupeLens.style.backgroundPosition = `${(-(x * zoom - 88)).toFixed(1)}px ${(-(y * zoom - 88)).toFixed(1)}px`;
       libLoupeLens.classList.add('is-active');
+    };
+    libViewport.addEventListener('pointermove', moveLens, { passive: true });
+    libViewport.addEventListener('pointerdown', ev => {
+      if (loupeEnabled && ev.pointerType === 'touch') {
+        libViewport.setPointerCapture(ev.pointerId);
+        moveLens(ev);
+      }
     });
     libViewport.addEventListener('pointerleave', () => libLoupeLens.classList.remove('is-active'));
   }

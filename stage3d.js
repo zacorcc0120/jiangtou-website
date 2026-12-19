@@ -39,102 +39,8 @@ function showFallback() {
   if (canvas) canvas.style.display = 'none';
 }
 
-/* ---------- 1. 构建带精确米制世界 UV 的合并盒体 BufferGeometry（杜绝贴图拉伸） ---------- */
-function buildWorldUvBoxGeometry(boxes, tileM = 2.2) {
-  const pos = [];
-  const norm = [];
-  const uv = [];
-  const idx = [];
-  let vBase = 0;
-
-  const pushFace = (p0, p1, p2, p3, n, u0, v0, u1, v1) => {
-    pos.push(...p0, ...p1, ...p2, ...p3);
-    norm.push(...n, ...n, ...n, ...n);
-    uv.push(u0, v0, u1, v0, u1, v1, u0, v1);
-    idx.push(vBase, vBase + 1, vBase + 2, vBase, vBase + 2, vBase + 3);
-    vBase += 4;
-  };
-
-  for (const b of boxes) {
-    const x0 = b[0], x1 = b[1];
-    const z0 = -b[3], z1 = -b[2]; // spec Y -> -Three Z
-    const y0 = b[4], y1 = b[5];   // spec Z -> Three Y
-    const dx = Math.abs(x1 - x0);
-    const dy = Math.abs(y1 - y0);
-    const dz = Math.abs(z1 - z0);
-    if (dx < 0.005 || dy < 0.005 || dz < 0.005) continue;
-
-    // +Z (南立面/正面)
-    pushFace([x0, y0, z1], [x1, y0, z1], [x1, y1, z1], [x0, y1, z1], [0, 0, 1], x0 / tileM, y0 / tileM, x1 / tileM, y1 / tileM);
-    // -Z (北立面/背面)
-    pushFace([x1, y0, z0], [x0, y0, z0], [x0, y1, z0], [x1, y1, z0], [0, 0, -1], x1 / tileM, y0 / tileM, x0 / tileM, y1 / tileM);
-    // +X (东山墙)
-    pushFace([x1, y0, z1], [x1, y0, z0], [x1, y1, z0], [x1, y1, z1], [1, 0, 0], z1 / tileM, y0 / tileM, z0 / tileM, y1 / tileM);
-    // -X (西山墙)
-    pushFace([x0, y0, z0], [x0, y0, z1], [x0, y1, z1], [x0, y1, z0], [-1, 0, 0], z0 / tileM, y0 / tileM, z1 / tileM, y1 / tileM);
-    // +Y (顶面)
-    pushFace([x0, y1, z1], [x1, y1, z1], [x1, y1, z0], [x0, y1, z0], [0, 1, 0], x0 / tileM, z1 / tileM, x1 / tileM, z0 / tileM);
-    // -Y (底面)
-    pushFace([x0, y0, z0], [x1, y0, z0], [x1, y0, z1], [x0, y0, z1], [0, -1, 0], x0 / tileM, z0 / tileM, x1 / tileM, z1 / tileM);
-  }
-
-  if (!pos.length) return null;
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setAttribute('normal', new THREE.Float32BufferAttribute(norm, 3));
-  geo.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
-  geo.setIndex(idx);
-  return geo;
-}
-
-/* ---------- 2. 6 面闭合实心曲面小青瓦几何体（与 Desktop Pro 100% 同源） ---------- */
-function makeCurvedTileGeo(kind) {
-  const segs = 4;
-  const ptsTop = [];
-  const ptsBot = [];
-  const thick = kind === 'cover' ? 0.017 : 0.015;
-  for (let i = 0; i <= segs; i++) {
-    const s = i / segs;
-    const x = s - 0.5;
-    const arch = Math.sin(s * Math.PI);
-    const y = kind === 'cover' ? (0.032 * arch) : (0.020 * (1.0 - arch));
-    ptsTop.push([x, y]);
-    ptsBot.push([x, y - thick]);
-  }
-  const pos = [];
-  const idx = [];
-  const pushQuad = (a, b, c, d) => {
-    const base = pos.length / 3;
-    pos.push(...a, ...b, ...c, ...d);
-    idx.push(base, base + 1, base + 2, base, base + 2, base + 3);
-  };
-  const z0 = -0.5;
-  const z1 = 0.5;
-  const dripDrop = kind === 'drip' ? -0.014 : 0.0;
-  const dd = (i) => dripDrop * Math.sin((i / segs) * Math.PI);
-  for (let i = 0; i < segs; i++) {
-    const [x0, y0] = ptsTop[i];
-    const [x1, y1] = ptsTop[i + 1];
-    const [bx0, by0] = ptsBot[i];
-    const [bx1, by1] = ptsBot[i + 1];
-    const d0 = dd(i);
-    const d1 = dd(i + 1);
-    pushQuad([x0, y0 + d0, z0], [x1, y1 + d1, z0], [x1, y1, z1], [x0, y0, z1]);
-    pushQuad([bx0, by0, z1], [bx1, by1, z1], [bx1, by1 + d1, z0], [bx0, by0 + d0, z0]);
-    pushQuad([x0, y0 + d0, z0], [bx0, by0 + d0, z0], [bx1, by1 + d1, z0], [x1, y1 + d1, z0]);
-    pushQuad([x1, y1, z1], [bx1, by1, z1], [bx0, by0, z1], [x0, y0, z1]);
-  }
-  const [xL, yL] = ptsTop[0], [bxL, byL] = ptsBot[0], dL = dd(0);
-  pushQuad([xL, yL, z1], [bxL, byL, z1], [bxL, byL + dL, z0], [xL, yL + dL, z0]);
-  const [xR, yR] = ptsTop[segs], [bxR, byR] = ptsBot[segs], dR = dd(segs);
-  pushQuad([xR, yR + dR, z0], [bxR, byR + dR, z0], [bxR, byR, z1], [xR, yR, z1]);
-
-  const geo = new THREE.BufferGeometry();
-  geo.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
-  geo.setIndex(idx);
-  geo.computeVertexNormals();
-  return geo;
-}
+import { buildWorldUvBoxGeometry, makeCurvedTileGeo, loadJiangtouAssetBundle,
+  surfaceTexture, framingDistance } from './model-loader.js';
 
 function initStage3D() {
   if (!canvas || !wrap) return;
@@ -255,15 +161,8 @@ function initStage3D() {
   root.add(new THREE.LineSegments(guideGeo, guideMat));
 
   // 加载 Desktop Pro 同源 2K CC0 PBR 贴图
-  const texLoader = new THREE.TextureLoader();
-  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 4);
-  function loadPbrTex(url, isColor) {
-    const tex = texLoader.load(url);
-    if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.anisotropy = maxAniso;
-    return tex;
-  }
+  const loadPbrTex = (url, color) => surfaceTexture(url, color,
+    Math.min(8, renderer.capabilities.getMaxAnisotropy()));
 
   function makePbrMat(folder, tintHex, roughness, normalScale = 0.85, metalness = 0.03) {
     return new THREE.MeshStandardMaterial({
@@ -459,17 +358,29 @@ function initStage3D() {
 
   let modelMeta = { width: 18.11, depth: 24.95, height: 9.78, cx: 9.0, cy: 8.055, z0_ref: -0.69 };
   let modelReady = false;
+  const offsets = { walls: 1.6, timber: 12.5, roof: 20 };
+  // Derive the exploded pose from the actual geometry, including the
+  // gate joinery and curved tiles. Never change the assembled coordinates.
+  function measureLayers() {
+    let ceiling = new THREE.Box3().setFromObject(layerGroups.base).max.y;
+    for (const key of ['walls', 'timber', 'roof']) {
+      const layer = layerGroups[key];
+      layer.position.y = 0;
+      const bounds = new THREE.Box3().setFromObject(layer);
+      if (bounds.isEmpty()) continue;
+      offsets[key] = ceiling + 1.45 - bounds.min.y;
+      ceiling = bounds.max.y + offsets[key];
+    }
+  }
 
-  Promise.all([
-    fetch('assets/jiangtou-model-3d.json').then(r => (r.ok ? r.json() : Promise.reject(new Error('model')))),
-    fetch('assets/jiangtou-tiles.jtb1').then(r => (r.ok ? r.arrayBuffer() : null)).catch(() => null),
-  ])
-    .then(([data, tileBuf]) => {
+  loadJiangtouAssetBundle()
+    .then(({data, tileBuf}) => {
       if (data.meta) modelMeta = Object.assign(modelMeta, data.meta);
       const hasTiles = Boolean(tileBuf && mountUltraJtb1Tiles(tileBuf, modelMeta));
       for (const k of ['base', 'walls', 'timber', 'roof']) {
         if (data.layers?.[k]) buildLayerGeometry(k, data.layers[k], hasTiles);
       }
+      measureLayers();
       modelReady = true;
       updateGuideRisers(0);
     })
@@ -478,7 +389,7 @@ function initStage3D() {
   function updateGuideRisers(explodeAmt) {
     const hw = modelMeta.width * 0.48;
     const hd = modelMeta.depth * 0.48;
-    const topY = modelMeta.height + explodeAmt * 4.9;
+    const topY = modelMeta.height + explodeAmt * offsets.roof;
     const corners = [[-hw, -hd], [hw, -hd], [hw, hd], [-hw, hd]];
     const arr = guideGeo.attributes.position.array;
     for (let i = 0; i < 4; i++) {
@@ -496,6 +407,7 @@ function initStage3D() {
     manualProgress: null,
     curProgress: 0,
     masterDriven: false,
+    playhead: 0,
     targetWbT: 0,
     targetDiveT: 0,
     targetWalkT: 0,
@@ -632,9 +544,9 @@ function initStage3D() {
     const explode = explodeUp * explodeDown;
     const sectionT = smoothstep(0.76, 0.99, p);
 
-    const roofY = explode * 4.8;
-    const timberY = explode * 2.55;
-    const wallsY = explode * 0.90;
+    const roofY = explode * offsets.roof;
+    const timberY = explode * offsets.timber;
+    const wallsY = explode * offsets.walls;
 
     layerGroups.roof.position.y = roofY;
     layerGroups.timber.position.y = timberY;
@@ -698,18 +610,22 @@ function initStage3D() {
   let prevTime = performance.now();
   function tick(now) {
     requestAnimationFrame(tick);
-    if (!state.inView || document.hidden) { prevTime = now; return; }
-    const dt = Math.min(0.05, (now - prevTime) / 1000);
+    if (!state.inView || document.hidden || (state.masterDriven && state.targetLiftT === 0 && window.jtMasterCinema.getProgress() < 0.39)) { prevTime = now; return; }
+    const dt = Math.min(0.15, (now - prevTime) / 1000);
     prevTime = now;
     const damp = 1 - Math.pow(0.00045, dt);
     const k = prefersReduced ? 1 : damp;
 
     const targetP = state.manualProgress !== null ? state.manualProgress : state.scrollProgress;
     state.curProgress += (targetP - state.curProgress) * k;
-    state.curWbT += (state.targetWbT - state.curWbT) * k;
-    state.curDiveT += (state.targetDiveT - state.curDiveT) * k;
-    state.curWalkT += (state.targetWalkT - state.curWalkT) * k;
-    state.curLiftT += (state.targetLiftT - state.curLiftT) * k;
+    if (state.masterDriven) {
+      state.playhead += (window.jtMasterCinema.getProgress() - state.playhead) * k;
+      const pose = window.jtMasterCinema.poseAt(state.playhead);
+      state.curWbT = pose.wbT;
+      state.curDiveT = pose.diveT;
+      state.curWalkT = pose.walkT;
+      state.curLiftT = pose.liftT;
+    }
 
     // 仅在退回完整解剖视图后展开爆炸/剖切，确保 03 工作台与 04 漫游永远为完好建筑实体
     const effectiveAnatP = state.curProgress * smoothstep(0.65, 0.98, state.curLiftT);
@@ -738,29 +654,23 @@ function initStage3D() {
     // 阶段 03：三维精模工作台 3/4 俯视环绕（由右前 3/4 轻缓扫过正立面至左前 3/4，衔接 04 俯冲）
     const wbYaw = 0.42 - clamp(state.curWbT, 0, 1) * 0.64 + (prefersReduced ? 0 : -state.mouseX * 0.16);
     const wbPitch = 0.47 - clamp(state.curWbT, 0, 1) * 0.07 + (prefersReduced ? 0 : state.mouseY * 0.06);
-    const wbRadius = 31.2 - clamp(state.curWbT, 0, 1) * 2.4;
+    const wbRadius = framingDistance(camera, 32.5 - state.curWbT * 2.4, 29);
     const wbLookY = 3.85;
     const wbPosX = Math.sin(wbYaw) * Math.cos(wbPitch) * wbRadius;
     const wbPosY = wbLookY + Math.sin(wbPitch) * wbRadius;
     const wbPosZ = Math.cos(wbYaw) * Math.cos(wbPitch) * wbRadius;
 
-    // 阶段 04：第一人称穿门绕照壁步入阳光前院（全程零碰撞三次贝塞尔曲线，净空 >= 0.55m）
+    // Keep the optical centre on the gate axis until the near plane
+    // has cleared both open leaves (x = ±1, z = 11.12 … 12.19 m).
     const w = clamp(state.curWalkT, 0, 1);
-    const u = 1 - w;
-    const u2 = u * u;
-    const u3 = u2 * u;
-    const w2 = w * w;
-    const w3 = w2 * w;
-    const stepBob = prefersReduced ? 0 : Math.sin(w * Math.PI * 5.0) * 0.032 * diveEase * (1 - liftEase);
-
-    const fpPosX = u3 * -3.2 + 3 * u2 * w * -1.1 + 3 * u * w2 * -0.8 + w3 * 5.15
-      + (prefersReduced ? 0 : state.mouseX * 0.14);
-    const fpPosY = u3 * 2.65 + 3 * u2 * w * 2.22 + 3 * u * w2 * 2.05 + w3 * 2.38 + stepBob;
-    const fpPosZ = u3 * 21.0 + 3 * u2 * w * 14.0 + 3 * u * w2 * 10.15 + w3 * 10.70;
-
-    const fpLookX = (0.35 * (1 - w) + -1.4 * w) + (prefersReduced ? 0 : state.mouseX * 0.95);
-    const fpLookY = (3.10 * (1 - w) + 2.95 * w) - (prefersReduced ? 0 : state.mouseY * 0.52);
-    const fpLookZ = 7.4 * (1 - w) + 6.4 * w;
+    const approach = smoothstep(0, 0.49, w);
+    const turn = smoothstep(0.70, 0.95, w);
+    const fpPosX = -3.2 * (1 - approach) + 3.60 * turn;
+    const fpPosY = 2.4 - 0.52 * approach + 0.29 * turn;
+    const fpPosZ = 21 - 10.52 * smoothstep(0, 0.80, w) - 1.19 * smoothstep(0.86, 1, w);
+    const fpLookX = 2.6 * smoothstep(0.45, 0.68, w) - 3.4 * turn + (prefersReduced ? 0 : state.mouseX * 0.65);
+    const fpLookY = 2.32 + 0.65 * turn - (prefersReduced ? 0 : state.mouseY * 0.34);
+    const fpLookZ = 7.4 + 0.4 * turn;
 
     // 03 工作台俯视 → 04 眼高穿门无缝一镜俯冲（全部在院门外开阔空间完成，零穿模）
     const preLiftX = wbPosX * (1 - diveEase) + fpPosX * diveEase;
@@ -782,17 +692,20 @@ function initStage3D() {
     state.curPitch += (targetPitch - state.curPitch) * k;
 
     const explodeLift = smoothstep(0.24, 0.56, effectiveAnatP) * (1 - smoothstep(0.68, 0.80, effectiveAnatP));
-    const radius = 33.0 + explodeLift * 4.6;
-    const orbLookY = 4.2 + explodeLift * 2.1;
-    const orbPosX = Math.sin(state.curYaw) * Math.cos(state.curPitch) * radius;
-    const orbPosY = orbLookY + Math.sin(state.curPitch) * radius;
-    const orbPosZ = Math.cos(state.curYaw) * Math.cos(state.curPitch) * radius;
+    const radius = framingDistance(camera, 36 + explodeLift * 38, 36);
+    const orbLookY = 4.2 + explodeLift * (offsets.roof * 0.5 + 0.65);
+    const orbitPitch = state.curPitch * (1 - explodeLift * 0.45);
+    const orbPosX = Math.sin(state.curYaw) * Math.cos(orbitPitch) * radius;
+    const orbPosY = orbLookY + Math.sin(orbitPitch) * radius;
+    const orbPosZ = Math.cos(state.curYaw) * Math.cos(orbitPitch) * radius;
 
     // 04 阳光前院 → 幕二三维解剖摇臂拉升融合（优雅垂直抬升越过院门屋檐）
-    const craneArcY = Math.sin(liftEase * Math.PI) * 4.2;
-    const camX = preLiftX * (1 - liftEase) + orbPosX * liftEase;
+    // Rise in the courtyard before moving sideways beyond the wall.
+    const travel = smoothstep(0.16, 1, liftEase);
+    const craneArcY = Math.sin(liftEase * Math.PI) * 6.2;
+    const camX = preLiftX * (1 - travel) + orbPosX * travel;
     const camY = preLiftY * (1 - liftEase) + orbPosY * liftEase + craneArcY;
-    const camZ = preLiftZ * (1 - liftEase) + orbPosZ * liftEase;
+    const camZ = preLiftZ * (1 - travel) + orbPosZ * travel;
 
     const lookX = preLookX * (1 - liftEase);
     const lookY = preLookY * (1 - liftEase) + orbLookY * liftEase;
@@ -806,6 +719,7 @@ function initStage3D() {
 
     camera.position.set(camX, camY, camZ);
     camera.lookAt(lookX, lookY, lookZ);
+    renderer.toneMappingExposure = lightMoods[moodIdx].exp + 0.28 * diveEase * (1 - liftEase);
     renderer.render(scene, camera);
   }
 
@@ -831,6 +745,7 @@ function initStage3D() {
       }
       state.scrollProgress = nextAnat;
       if (immediate) {
+        state.playhead = window.jtMasterCinema.getProgress();
         state.curWbT = state.targetWbT;
         state.curDiveT = state.targetDiveT;
         state.curWalkT = state.targetWalkT;

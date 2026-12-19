@@ -1,3 +1,4 @@
+import { framingDistance } from './model-loader.js';
 /* ==========================================================================
    江头营造 · PRO 四域多物理场实时 3D WebGL 仿真驾驶舱 (pro3d.js)
    四大真实求解域同源几何直连可视化（数据来自 assets/pro-sim-telemetry.json）：
@@ -605,6 +606,18 @@ function initProSim3D() {
     document.getElementById('proProbe2'),
   ];
   let activeProbes = [];
+  const probeReadout = document.createElement('output');
+  probeReadout.className = 'probe-readout';
+  stageWrap.append(probeReadout);
+  let selectedProbe = 0;
+  function readProbe(index) {
+    selectedProbe = index;
+    const pr = activeProbes[index];
+    if (!pr) return;
+    probeReadout.textContent = pr.label + ' · ' + pr.val;
+    probeEls.forEach((el, i) => el?.classList.toggle('selected', i === index));
+  }
+  probeEls.forEach((el, i) => el?.addEventListener('click', () => readProbe(i)));
 
   function setProbesForState() {
     if (state.domain === 'fem') {
@@ -655,6 +668,7 @@ function initProSim3D() {
       el.querySelector('b').textContent = pr.label;
       el.querySelector('span').textContent = pr.val;
     });
+    readProbe(selectedProbe);
   }
 
   // 核心着色更新：根据当前物理域实时计算全模型顶点色彩
@@ -961,7 +975,15 @@ function initProSim3D() {
     set('proKvBase', d.base);
   }
 
+  const labLink = stageWrap.querySelector('.pro-stage-cta');
+  function syncLabLink() {
+    const scenario = state.domain === 'fem'
+      ? {gravity:'uls_gravity',seismic:'seismic_6',wind:'wind_guilin'}[state.loadCase]
+      : state.domain === 'airflow' ? (state.airflowMode === 'calm' ? 'calm_stack' : 'summer_south') : '';
+    labLink.href = './pro/?module=' + state.domain + (scenario ? '&case=' + scenario : '');
+  }
   function applyDomainVisuals() {
+    syncLabLink();
     const dom = state.domain;
     domainBtns.forEach(b => {
       const on = b.dataset.proDomain === dom;
@@ -1038,6 +1060,7 @@ function initProSim3D() {
   caseBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       state.loadCase = btn.dataset.case;
+      syncLabLink();
       caseBtns.forEach(b => {
         const on = b === btn;
         b.classList.toggle('is-active', on);
@@ -1086,6 +1109,7 @@ function initProSim3D() {
   airBtns.forEach(btn => {
     btn.addEventListener('click', () => {
       state.airflowMode = btn.dataset.airMode;
+      syncLabLink();
       airBtns.forEach(b => b.classList.toggle('is-active', b === btn));
       const isCalm = state.airflowMode === 'calm';
       const elAch = document.getElementById('proAirAch');
@@ -1115,7 +1139,7 @@ function initProSim3D() {
 
   /* ---------- 10. 360° 拖拽旋转 + 鼠标微视差 + 自适应 ---------- */
   stageWrap.addEventListener('pointerdown', (ev) => {
-    if (ev.target.closest('button, input, a')) return;
+    if (ev.target.closest('button, input, a, .pro-probe')) return;
     state.dragging = true;
     state.lastX = ev.clientX;
     state.lastY = ev.clientY;
@@ -1244,7 +1268,7 @@ function initProSim3D() {
     state.curYaw += (targetYaw - state.curYaw) * (prefersReduced ? 1 : damp);
     state.curPitch += (targetPitch - state.curPitch) * (prefersReduced ? 1 : damp);
 
-    const radius = state.domain === 'daylight' ? 37.0 : 35.5;
+    const radius = framingDistance(camera, state.domain === 'daylight' ? 37 : 35.5);
     const lookY = state.domain === 'airflow' ? 4.4 : 3.6;
     camera.position.set(
       Math.sin(state.curYaw) * Math.cos(state.curPitch) * radius,
@@ -1263,6 +1287,7 @@ function initProSim3D() {
       if (state.domain === 'daylight' && i === 0) projVec.y += 0.3;
       projVec.project(camera);
       const visible = projVec.z < 1 && projVec.x > -0.92 && projVec.x < 0.92 && projVec.y > -0.88 && projVec.y < 0.88;
+      el.style.visibility = visible ? 'visible' : 'hidden';
       el.style.opacity = visible ? '1' : '0';
       if (visible) {
         const sx = (projVec.x * 0.5 + 0.5) * cw;
@@ -1289,8 +1314,8 @@ function initProSim3D() {
       if (manualLock && lastScrollP >= 0 && Math.abs(next - lastScrollP) > 0.08) {
         manualLock = false;
       }
+      if (manualLock && lastScrollP >= 0) return;
       lastScrollP = next;
-      if (manualLock) return;
       const dom = next < 0.25 ? 'fem' : (next < 0.52 ? 'thermal' : (next < 0.78 ? 'airflow' : 'daylight'));
       if (dom !== state.domain) {
         state.domain = dom;

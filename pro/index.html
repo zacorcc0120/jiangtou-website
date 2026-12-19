@@ -1,0 +1,556 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="icon" href="data:,">
+<title>江头营造 · PRO 工作台</title>
+<link rel="stylesheet" href="./pro-lab.css">
+<link rel="stylesheet" href="./touch.css">
+<script type="importmap">{"imports":{"three":"../vendor/three/three.module.js"}}</script>
+</head>
+<body>
+<div class="pro-shell">
+  <!-- 顶部 CAE 工程导航栏 -->
+  <header class="pro-topbar">
+    <div class="pro-brand">
+      <a class="pro-back" href="../#pro-sim" id="proBackLink" title="返回官网">← 返回</a>
+      <div class="pro-title-wrap">
+        <span class="pro-badge">PRO</span>
+        <h1>江头营造</h1>
+      </div>
+      <button type="button" class="pro-model-tag" id="demoToggle" aria-pressed="false" aria-controls="demoSteps">汇报演示</button>
+    </div>
+
+    <nav class="pro-modules" aria-label="仿真实验模块">
+      <button type="button" class="pro-mod-btn" data-active="true" data-mod="fem">
+        <span class="pro-mod-dot"></span>结构 FEM
+      </button>
+      <button type="button" class="pro-mod-btn" data-active="false" data-mod="thermal" title="ASHRAE 晴空三维遮挡太阳辐射 + Crank-Nicolson 瞬态有限差分温度场">
+        <span class="pro-mod-dot"></span>辐射热工
+      </button>
+      <button type="button" class="pro-mod-btn" data-active="false" data-mod="airflow" title="多区热压/风压耦合通风网络 (Newton-Raphson) + CFD 纵横切片云图">
+        <span class="pro-mod-dot"></span>拔风流场
+      </button>
+      <button type="button" class="pro-mod-btn" data-active="false" data-mod="daylight" title="GB 50033-2013 桂林 Ⅳ 类光气候 CIE 全阴天 0.75m 工作面采光系数 DF 云图">
+        <span class="pro-mod-dot"></span>采光 DF
+      </button>
+    </nav>
+
+    <nav id="demoSteps" aria-label="七步汇报演示" hidden>
+      <button type="button" class="pro-btn pro-btn-ghost" id="demoPrev">上一步</button>
+      <span id="demoStepTitle" aria-live="polite"></span>
+      <button type="button" class="pro-btn pro-btn-primary" id="demoNext">下一步</button>
+    </nav>
+    <div class="pro-top-actions">
+      <div class="pro-shell-seg" id="proShellSeg" title="在仿真视口中还原完整三维古宅建筑外壳（实景白模 / 半透外壳 / 纯净线框）" style="display:inline-flex;align-items:center;gap:2px;padding:2px;border-radius:8px;background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);">
+        <button type="button" class="pro-btn pro-btn-ghost" data-shell="clay" style="padding:4px 8px;font-size:11.5px;">白模</button>
+        <button type="button" class="pro-btn pro-btn-ghost" data-shell="glass" data-active="true" style="padding:4px 8px;font-size:11.5px;background:rgba(56,189,248,.22);color:#e0f2fe;">半透壳</button>
+        <button type="button" class="pro-btn pro-btn-ghost" data-shell="wire" style="padding:4px 8px;font-size:11.5px;">线框</button>
+      </div>
+      <button type="button" class="pro-btn pro-btn-ghost" id="proPinBaseline" title="将当前求解结果锁定为基准工况 A，随后修改参数即可对比 B - A">设为基准 A</button>
+      <button type="button" class="pro-btn pro-btn-diff" id="proDiffToggle" disabled data-active="false" title="在三维视口中渲染蓝-白-红差值云图 (Δ = 当前 B − 基准 A)">Δ 差值云图</button>
+      <button type="button" class="pro-btn pro-btn-ghost" id="proResetCam">重置视角</button>
+      <button type="button" class="pro-btn pro-btn-ghost" id="proExportReport" title="导出当前模块计算书（含 A/B 对比表）">单域计算书</button>
+      <button type="button" class="pro-btn pro-btn-primary" id="proExportBundle" title="自动汇总结构、热工、通风、采光四大模块为一份完整综合计算书">四域总报告</button>
+    </div>
+  </header>
+
+  <div class="scope-note">江头二进标准宅院 · 672 组预计算工况 · 仅供方案演示</div>
+  <nav class="drawer-tabs" aria-label="工作台面板">
+    <button data-panel="controls">工况参数</button><button data-panel="model" aria-pressed="true">三维视口</button><button data-panel="results">结果与依据</button>
+  </nav>
+  <div class="pro-main" data-panel="model">
+    <!-- 左侧：有限元 / 热工仿真求解与云图控制面板 -->
+    <aside class="pro-left" aria-label="仿真求解与云图设置">
+      <div id="femControls" class="pro-ctrl-stack">
+      <section class="pro-card">
+        <div class="pro-sec-head">
+          <h2>1. 荷载工况组合</h2>
+          <span class="pro-std-tag">GB 50009 / 50011</span>
+        </div>
+        <div class="pro-radio-list" id="loadCaseGroup">
+          <label class="pro-radio-item">
+            <input type="radio" name="loadCase" value="uls_gravity" checked>
+            <div>
+              <strong>基本恒活组合 (1.3D + 1.5L)</strong>
+              <span>小青瓦无望板屋面 + 楼面活载</span>
+            </div>
+          </label>
+          <label class="pro-radio-item">
+            <input type="radio" name="loadCase" value="seismic_6">
+            <div>
+              <strong>桂林灵川 6 度设防地震 (1.0D+0.5L+1.3E)</strong>
+              <span>GB 50011 附录 A · 0.05g 第一组</span>
+            </div>
+          </label>
+          <label class="pro-radio-item">
+            <input type="radio" name="loadCase" value="wind_guilin">
+            <div>
+              <strong>桂林 50 年一遇强风 (1.3D + 1.5W)</strong>
+              <span>GB 50009 附录 E · w₀ = 0.30 kN/m²</span>
+            </div>
+          </label>
+        </div>
+      </section>
+
+      <section class="pro-card">
+        <div class="pro-sec-head">
+          <h2>2. 材料本构与节点刚度</h2>
+          <span class="pro-std-tag">GB 50003 / 50005</span>
+        </div>
+        <label class="pro-field">
+          <span>青砖砌体本构预设</span>
+          <select id="masonryGrade">
+            <option value="historic_lime">江头历史青砖 + 传统灰浆 (fc=1.25, ft=0.14 MPa)</option>
+            <option value="mu10_m5">GB 50003 MU10 + M5 (fc=1.50, E=2400 MPa)</option>
+            <option value="mu20_m10">GB 50003 MU20 + M10 (fc=2.67, E=4272 MPa)</option>
+          </select>
+        </label>
+        <label class="pro-field">
+          <span>杉木榫卯半刚性节点 K_θ</span>
+          <select id="timberJoint">
+            <option value="tight">新建紧固燕尾榫 (K_θ = 1200 kN·m/rad)</option>
+            <option value="traditional" selected>传统直榫常规半刚性 (K_θ = 320 kN·m/rad)</option>
+            <option value="aged_gap">历史老化带缝松动榫卯 (K_θ = 45 kN·m/rad)</option>
+          </select>
+        </label>
+        <label class="pro-field">
+          <span>Q4 有限元网格剖分步长</span>
+          <select id="meshSize">
+            <option value="0.55">粗网格 (~0.55 m · 极速求解)</option>
+            <option value="0.42" selected>标准网格 (~0.42 m · 推荐)</option>
+            <option value="0.32">精细网格 (~0.32 m · 洞口高精)</option>
+          </select>
+        </label>
+        <button type="button" class="pro-solve-btn" id="proSolveBtn">读取当前工况</button>
+      </section>
+
+      <section class="pro-card">
+        <div class="pro-sec-head">
+          <h2>3. ANSYS 云图显示控制</h2>
+        </div>
+        <label class="pro-field">
+          <span>物理场云图</span>
+          <select id="fieldSelect">
+            <option value="von_mises_mpa" selected>Von Mises 等效应力 (MPa)</option>
+            <option value="principal_s1_mpa">第一主拉应力 σ₁ · 开裂预警 (MPa)</option>
+            <option value="disp_mm">弹性总位移 δ (mm)</option>
+            <option value="safety_factor">结构安全系数 SF</option>
+          </select>
+        </label>
+        <label class="pro-field">
+          <span>显示构件范围（自动重标定色标）</span>
+          <div class="pro-seg" id="scopeSeg">
+            <button type="button" data-scope="walls" data-active="true">青砖墙 Q4</button>
+            <button type="button" data-scope="all">整栋砖木</button>
+            <button type="button" data-scope="beams">杉木梁架</button>
+          </div>
+        </label>
+        <label class="pro-field">
+          <span>工程色带方案</span>
+          <select id="colormapSelect">
+            <option value="ansys" selected>ANSYS Classic Rainbow (9 阶经典)</option>
+            <option value="turbo">Turbo 科学高对比度</option>
+            <option value="viridis">Viridis 学术出版色带</option>
+            <option value="thermal">Thermal 热力熔岩</option>
+          </select>
+        </label>
+        <div class="pro-slider-row">
+          <div class="pro-slider-top">
+            <span>弹性变形放大倍数</span>
+            <strong id="deformVal">25×</strong>
+          </div>
+          <input type="range" id="deformSlider" min="0" max="120" step="5" value="25">
+        </div>
+        <div class="pro-toggles">
+          <label class="pro-check"><input type="checkbox" id="chkMesh" checked> 显示 FEM 有限元网格线</label>
+          <label class="pro-check"><input type="checkbox" id="chkGhost" checked> 显示半透明屋面/台基轮廓</label>
+          <label class="pro-check"><input type="checkbox" id="chkStepped" checked> 离散等值色带（ANSYS 分阶）</label>
+        </div>
+      </section>
+      </div>
+
+      <div id="thermalControls" class="pro-ctrl-stack" hidden>
+      <section class="pro-card">
+        <div class="pro-sec-head">
+          <h2>1. 桂林 57957 节气与时刻</h2>
+          <span class="pro-std-tag">GB 50736 / ASHRAE</span>
+        </div>
+        <div class="pro-radio-list" id="thSeasonGroup">
+          <label class="pro-radio-item">
+            <input type="radio" name="thSeason" value="summer_solstice" checked>
+            <div>
+              <strong>夏至典型设计日 (6月21日)</strong>
+              <span>干球 33.5°C · 湿球 27.5°C · RH 72%</span>
+            </div>
+          </label>
+          <label class="pro-radio-item">
+            <input type="radio" name="thSeason" value="equinox">
+            <div>
+              <strong>春秋分过渡季典型日</strong>
+              <span>日均 22.4°C · 自然通风验证</span>
+            </div>
+          </label>
+          <label class="pro-radio-item">
+            <input type="radio" name="thSeason" value="winter_solstice">
+            <div>
+              <strong>冬至典型设计日 (12月21日)</strong>
+              <span>供暖计算 1.8°C · RH 78% · 满窗日照</span>
+            </div>
+          </label>
+        </div>
+        <div class="pro-slider-row">
+          <div class="pro-slider-top">
+            <span>模拟时刻（真太阳时）</span>
+            <strong id="thHourVal">13:00</strong>
+          </div>
+          <input type="range" id="thHourSlider" min="7" max="17" step="0.5" value="13">
+        </div>
+      </section>
+
+      <section class="pro-card">
+        <div class="pro-sec-head">
+          <h2>2. 围护构造与瞬态导热本构</h2>
+          <span class="pro-std-tag">GB 50176-2016</span>
+        </div>
+        <label class="pro-field">
+          <span>江头墙体与屋面构造层次</span>
+          <select id="thEnvelope">
+            <option value="traditional_240" selected>江头传统 240mm 青砖 + 无望板小青瓦</option>
+            <option value="thick_370">370mm 厚青砖外墙 + 杉木望板青瓦</option>
+            <option value="retrofit_insulated">风貌保护改造（内侧 35mm 保温 + 屋面隔热）</option>
+          </select>
+        </label>
+        <label class="pro-field">
+          <span>三维辐射网格剖分步长</span>
+          <select id="thMeshSize">
+            <option value="0.52" selected>精细网格 (~0.52 m · 连续等温场推荐)</option>
+            <option value="0.45">超精网格 (~0.45 m · 檐口阴影高精)</option>
+            <option value="0.72">快速网格 (~0.72 m · 极速求解)</option>
+          </select>
+        </label>
+        <button type="button" class="pro-solve-btn" id="thSolveBtn">读取当前工况</button>
+      </section>
+
+      <section class="pro-card">
+        <div class="pro-sec-head">
+          <h2>3. 热物理场云图控制</h2>
+        </div>
+        <label class="pro-field">
+          <span>热物理云图场量</span>
+          <select id="thFieldSelect">
+            <option value="surface_temp_c" selected>外表面温度场 T_surf (°C)</option>
+            <option value="irradiance_w_m2">瞬时太阳辐射照度 I_surf (W/m²)</option>
+            <option value="daily_kwh_m2">全天累计太阳辐射量 (kWh/m²·d)</option>
+            <option value="heat_flux_w_m2">围护传入热流密度 q (W/m²)</option>
+          </select>
+        </label>
+        <label class="pro-field">
+          <span>显示表面范围（自动重标定色标）</span>
+          <div class="pro-seg" id="thScopeSeg">
+            <button type="button" data-th-scope="all" data-active="true">全部表面</button>
+            <button type="button" data-th-scope="envelope">屋面与墙</button>
+            <button type="button" data-th-scope="ground">天井地面</button>
+          </div>
+        </label>
+        <label class="pro-field">
+          <span>热力色带方案</span>
+          <select id="thColormapSelect">
+            <option value="thermal" selected>Thermal 热力熔岩（推荐）</option>
+            <option value="ansys">ANSYS Classic Rainbow (9 阶)</option>
+            <option value="turbo">Turbo 科学高对比度</option>
+            <option value="viridis">Viridis 学术出版色带</option>
+          </select>
+        </label>
+        <div class="pro-toggles">
+          <label class="pro-check"><input type="checkbox" id="chkThIso" checked> 显示平滑等温线 / 等值线（推荐）</label>
+          <label class="pro-check"><input type="checkbox" id="chkThSun" checked> 显示 3D 太阳光矢与太阳球</label>
+          <label class="pro-check"><input type="checkbox" id="chkThMesh"> 叠加辐射剖分网格线</label>
+          <label class="pro-check"><input type="checkbox" id="chkThStepped"> 离散等值色带（9 阶）</label>
+        </div>
+      </section>
+      </div>
+
+      <div id="airflowControls" class="pro-ctrl-stack" hidden>
+      <section class="pro-card">
+        <div class="pro-sec-head">
+          <h2>1. 桂林主导风向与拔风工况</h2>
+          <span class="pro-std-tag">GB 50736 / Zhao 2025</span>
+        </div>
+        <div class="pro-radio-list" id="afScenarioGroup">
+          <label class="pro-radio-item">
+            <input type="radio" name="afScenario" value="summer_south" checked>
+            <div>
+              <strong>夏季主导南风 + 天井热压拔风</strong>
+              <span>南风 2.0 m/s · ΔT = 5.5°C 协同通风</span>
+            </div>
+          </label>
+          <label class="pro-radio-item">
+            <input type="radio" name="afScenario" value="calm_stack">
+            <div>
+              <strong>静风纯热压拔风（烟囱效应）</strong>
+              <span>静风 0.2 m/s · 独立验证天井拔风力</span>
+            </div>
+          </label>
+          <label class="pro-radio-item">
+            <input type="radio" name="afScenario" value="summer_se_strong">
+            <div>
+              <strong>夏季东南季风强穿堂风</strong>
+              <span>东南风 3.2 m/s · 多进穿堂贯通检验</span>
+            </div>
+          </label>
+          <label class="pro-radio-item">
+            <input type="radio" name="afScenario" value="winter_north">
+            <div>
+              <strong>冬季偏北风防寒检验</strong>
+              <span>北风 2.6 m/s · 检验冷风渗透防护</span>
+            </div>
+          </label>
+        </div>
+      </section>
+
+      <section class="pro-card">
+        <div class="pro-sec-head">
+          <h2>2. 门窗开启边界情景</h2>
+          <span class="pro-std-tag">ASHRAE Cd=0.62</span>
+        </div>
+        <label class="pro-field">
+          <span>门窗与天井开启度</span>
+          <select id="afOpeningMode">
+            <option value="full_open" selected>夏季全开敞（院门/厅门/内窗全开）</option>
+            <option value="half_open">过渡季半开（门半开 · 窗开 45%）</option>
+            <option value="winter_closed">冬季紧闭防风（仅木门窗缝隙渗透）</option>
+          </select>
+        </label>
+        <button type="button" class="pro-solve-btn" id="afSolveBtn">读取当前工况</button>
+      </section>
+
+      <section class="pro-card">
+        <div class="pro-sec-head">
+          <h2>3. CFD 流场切片与粒子控制</h2>
+        </div>
+        <label class="pro-field">
+          <span>流体云图场量</span>
+          <select id="afFieldSelect">
+            <option value="velocity_m_s" selected>空气流速场 |v| (m/s)</option>
+            <option value="pressure_pa">室内外静压分布 P (Pa)</option>
+            <option value="ach">房间换气次数 ACH (h⁻¹)</option>
+          </select>
+        </label>
+        <label class="pro-field">
+          <span>CFD 色带方案</span>
+          <select id="afColormapSelect">
+            <option value="turbo" selected>Turbo 高对比度 CFD 色带</option>
+            <option value="ansys">ANSYS Classic Rainbow (9 阶)</option>
+            <option value="viridis">Viridis 科学色带</option>
+            <option value="thermal">Thermal 热力色带</option>
+          </select>
+        </label>
+        <div class="pro-toggles">
+          <label class="pro-check"><input type="checkbox" id="chkAfHoriz" checked> 1.2m 呼吸高度水平云图切片</label>
+          <label class="pro-check"><input type="checkbox" id="chkAfVert" checked> 中轴纵剖面拔风羽流云图</label>
+          <label class="pro-check"><input type="checkbox" id="chkAfStream" checked> 3D 动态穿堂与拔风粒子流线</label>
+          <label class="pro-check"><input type="checkbox" id="chkAfGhost" checked> 半透明建筑墙体参考线框</label>
+          <label class="pro-check"><input type="checkbox" id="chkAfStepped"> 离散等值色带（9 阶）</label>
+        </div>
+      </section>
+      </div>
+
+      <div id="daylightControls" class="pro-ctrl-stack" hidden>
+      <section class="pro-card">
+        <div class="pro-sec-head">
+          <h2>1. 桂林 Ⅳ 类光气候与窗棂透光</h2>
+          <span class="pro-std-tag">GB 50033-2013</span>
+        </div>
+        <div class="pro-radio-list" id="dlGlazingGroup">
+          <label class="pro-radio-item">
+            <input type="radio" name="dlGlazing" value="lattice_paper">
+            <div>
+              <strong>传统木花格 + 宣纸/云母 (τ = 0.42)</strong>
+              <span>复原传统历史采光基准（偏柔暗）</span>
+            </div>
+          </label>
+          <label class="pro-radio-item">
+            <input type="radio" name="dlGlazing" value="lattice_glass" checked>
+            <div>
+              <strong>传统木花格 + 单层清玻 (τ = 0.62)</strong>
+              <span>现状常规民居采光基准（推荐）</span>
+            </div>
+          </label>
+          <label class="pro-radio-item">
+            <input type="radio" name="dlGlazing" value="modern_double">
+            <div>
+              <strong>风貌保护高透中空低铁玻璃 (τ = 0.76)</strong>
+              <span>保留木格风貌的现代高透节能窗</span>
+            </div>
+          </label>
+        </div>
+      </section>
+
+      <section class="pro-card">
+        <div class="pro-sec-head">
+          <h2>2. 室内界面反射比与网格精度</h2>
+          <span class="pro-std-tag">BRE Split-Flux</span>
+        </div>
+        <label class="pro-field">
+          <span>室内墙面/顶棚反射比 ρ_avg</span>
+          <select id="dlReflectance">
+            <option value="lime_plaster" selected>传统白灰粉刷内墙 + 青石地 (ρ = 0.56)</option>
+            <option value="raw_timber_brick">未粉刷深杉木板 + 清水青砖 (ρ = 0.34)</option>
+          </select>
+        </label>
+        <label class="pro-field">
+          <span>0.75m 工作面采光网格步长</span>
+          <select id="dlMeshSize">
+            <option value="0.55" selected>标准网格 (~0.55 m · 64 射线/节点)</option>
+            <option value="0.38">精细网格 (~0.38 m · 高密度等照度)</option>
+          </select>
+        </label>
+        <button type="button" class="pro-solve-btn" id="dlSolveBtn">读取当前工况</button>
+      </section>
+
+      <section class="pro-card">
+        <div class="pro-sec-head">
+          <h2>3. 采光云图显示控制</h2>
+        </div>
+        <label class="pro-field">
+          <span>采光物理场量</span>
+          <select id="dlFieldSelect">
+            <option value="df_pct" selected>采光系数 DF (%) · 标准 ≥ 3.30%</option>
+            <option value="lux">工作面天然光照度 E_wp (lx)</option>
+            <option value="sc_pct">直接天空分量 SC (%)</option>
+          </select>
+        </label>
+        <label class="pro-field">
+          <span>楼层工作面筛选</span>
+          <div class="pro-seg" id="dlLevelSeg">
+            <button type="button" data-dl-lvl="all" data-active="true">全部楼层</button>
+            <button type="button" data-dl-lvl="ground">首层 0.75m</button>
+            <button type="button" data-dl-lvl="upper">二层 0.75m</button>
+          </div>
+        </label>
+        <label class="pro-field">
+          <span>采光色带方案</span>
+          <select id="dlColormapSelect">
+            <option value="ansys" selected>ANSYS Classic Rainbow (9 阶)</option>
+            <option value="viridis">Viridis 学术出版色带</option>
+            <option value="turbo">Turbo 高对比度色带</option>
+            <option value="thermal">Thermal 暖光色带</option>
+          </select>
+        </label>
+        <div class="pro-toggles">
+          <label class="pro-check"><input type="checkbox" id="chkDlMesh" checked> 显示 0.75m 工作面网格线</label>
+          <label class="pro-check"><input type="checkbox" id="chkDlGhost" checked> 显示半透明建筑墙体轮廓</label>
+          <label class="pro-check"><input type="checkbox" id="chkDlStepped"> 离散等值色带（9 阶）</label>
+        </div>
+      </section>
+      </div>
+    </aside>
+
+    <!-- 中央：WebGL 3D ANSYS 云图视口 -->
+    <main class="pro-stage" id="proStage">
+      <div class="pro-canvas-host" id="proCanvasHost"></div>
+
+      <!-- 顶部求解状态与网格统计浮条 -->
+      <div class="pro-hud-top">
+        <div class="pro-stat-pill" id="proSolverBadge">等待求解…</div>
+        <div class="pro-stat-pill pro-stat-mono" id="proMeshBadge">节点 — · 单元 — · DOF — · 残差 —</div>
+      </div>
+
+      <!-- 右侧浮动的 ANSYS 工程色标尺 -->
+      <div class="pro-colorbar" id="proColorbar" aria-label="工程云图色标尺">
+        <div class="pro-cb-title" id="cbTitle">Von Mises (MPa)</div>
+        <div class="pro-cb-body">
+          <canvas id="cbCanvas" width="22" height="240"></canvas>
+          <div class="pro-cb-ticks" id="cbTicks"></div>
+        </div>
+        <div class="pro-cb-meta" id="cbMeta">MAX — / MIN —</div>
+      </div>
+
+      <!-- 底部视角快捷工具与极值标尺 -->
+      <div class="pro-hud-bottom">
+        <span class="pro-hint">左键旋转 · 右键平移 · 滚轮缩放 · 悬停任意单元读取精确应力与位移</span>
+        <div class="pro-cam-btns">
+          <button type="button" data-cam="iso">等轴测</button>
+          <button type="button" data-cam="front">南立面</button>
+          <button type="button" data-cam="side">山墙侧视</button>
+          <button type="button" data-cam="top">俯视平面</button>
+        </div>
+      </div>
+
+      <!-- 鼠标悬停节点/单元实时探针 -->
+      <div class="pro-probe" id="proProbe" hidden></div>
+
+      <!-- 求解进度遮罩 -->
+      <div class="pro-loading" id="proLoading" hidden>
+        <div class="pro-spinner"></div>
+        <span id="proLoadingText">正在组装有限元刚度矩阵并求解 K·u = f …</span>
+      </div>
+    </main>
+
+    <!-- 右侧：学术推导与完整工程计算书 -->
+    <aside class="pro-right" aria-label="学术计算书与构件验算表">
+      <div class="pro-right-tabs" id="rightTabs">
+        <button type="button" data-tab="summary" data-active="true">力学极值与构件表</button>
+        <button type="button" data-tab="theory">推导公式与文献依据</button>
+      </div>
+
+      <div class="pro-right-body" id="tabSummary">
+        <div class="pro-sim-bar" id="proSimArchiveBar">
+          <button type="button" class="pro-sim-save" id="proSaveSimBtn" title="在本浏览器保存工况参数">保存工况</button>
+          <select id="proSimHistorySel" class="pro-sim-sel" title="从本浏览器恢复工况">
+            <option value="">📂 历史仿真回放 (0)</option>
+          </select>
+        </div>
+        <div class="pro-cmp-card" id="proCompareCard" hidden>
+          <div class="pro-cmp-head">
+            <strong>工况对比 · 基准 A vs 当前 B</strong>
+            <button type="button" class="pro-cmp-clear" id="proClearBaseline">清除基准</button>
+          </div>
+          <div class="pro-cmp-meta" id="proCompareMeta"></div>
+          <div class="pro-cmp-rows" id="proCompareRows"></div>
+        </div>
+        <div class="pro-kpi-grid" id="proKpiGrid"></div>
+
+        <details class="pro-cal-card" id="proCalibrationCard" hidden>
+          <summary class="pro-cal-head">
+            <span>桂北实测与文献校准依据</span>
+            <em id="proCalBadge">RAG 已复核</em>
+          </summary>
+          <div class="pro-cal-body" id="proCalBody"></div>
+        </details>
+
+        <div class="pro-chart-card" id="proThermalChartWrap" hidden>
+          <div class="pro-subhead">
+            <h3>24h 瞬态有限差分温度波衰减 (Crank-Nicolson)</h3>
+          </div>
+          <div id="proThermalChart"></div>
+          <div class="pro-chart-legend">
+            <span><i style="background:#38bdf8"></i>室外气温 T_out</span>
+            <span><i style="background:#f97316"></i>南墙综合温度 T_sa</span>
+            <span><i style="background:#4ade80"></i>南墙内表面 T_int</span>
+          </div>
+        </div>
+
+        <div class="pro-subhead">
+          <h3 id="proHotspotTitle">关键极值预警</h3>
+        </div>
+        <div class="pro-hotspots" id="proHotspots"></div>
+
+        <div class="pro-subhead">
+          <h3 id="proMemberTitle">逐构件有限元验算清单</h3>
+          <span class="pro-sub-note">点击条目定位 3D 构件</span>
+        </div>
+        <div class="pro-member-list" id="proMemberList"></div>
+      </div>
+
+      <div class="pro-right-body" id="tabTheory" hidden>
+        <div class="pro-theory-block" id="proTheoryContent"></div>
+      </div>
+    </aside>
+  </div>
+</div>
+
+<script type="module" src="./pro-lab.js"></script>
+</body></html>

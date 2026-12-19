@@ -70,8 +70,8 @@ function initMacro3D() {
   const MACRO_STOPS = [
     {
       key: 'eave',
-      pos: new THREE.Vector3(13.2, 8.6, 8.8),
-      look: new THREE.Vector3(7.4, 5.4, 3.2),
+      pos: new THREE.Vector3(11.5, 7.2, 11.8),
+      look: new THREE.Vector3(8.72, 5.28, 7.48),
       light: new THREE.Vector3(20, 14, 15),
     },
     {
@@ -82,14 +82,14 @@ function initMacro3D() {
     },
     {
       key: 'door',
-      pos: new THREE.Vector3(3.6, 3.2, 16.4),
-      look: new THREE.Vector3(0.0, 2.3, 8.6),
+      pos: new THREE.Vector3(1.8, 3.35, 17.2),
+      look: new THREE.Vector3(-0.62, 3.33, 12.50),
       light: new THREE.Vector3(14, 15, 20),
     },
     {
       key: 'masonry',
-      pos: new THREE.Vector3(14.0, 2.5, 11.4),
-      look: new THREE.Vector3(7.6, 1.5, 4.2),
+      pos: new THREE.Vector3(12.5, 2.5, 10.8),
+      look: new THREE.Vector3(8.9, 0.92, 7.2),
       light: new THREE.Vector3(22, 11, 16),
     },
   ];
@@ -103,13 +103,14 @@ function initMacro3D() {
   plinth.receiveShadow = true;
   scene.add(plinth);
 
-  mountJiangtouPbrModel(renderer).then(({ root }) => {
+  mountJiangtouPbrModel(renderer, { detail: true }).then(({ root }) => {
     scene.add(root);
   }).catch(() => {});
 
   const state = {
     scrollP: 0,
     manualP: null,
+    manualOrigin: 0,
     curP: 0,
     mouseX: 0,
     mouseY: 0,
@@ -118,6 +119,19 @@ function initMacro3D() {
     inView: true,
     activeIdx: 0,
   };
+
+  // A touch swipe advances one detail without blocking vertical scrolling.
+  let touchStart;
+  wrap.addEventListener('pointerdown', e => {
+    if (e.pointerType === 'touch') touchStart = e.clientX;
+  });
+  wrap.addEventListener('pointercancel', () => { touchStart = null; });
+  wrap.addEventListener('pointerup', e => {
+    if (touchStart == null || e.pointerType !== 'touch') return;
+    const delta = touchStart - e.clientX;
+    if (Math.abs(delta) > 36) window.jtMacro3D.jumpTo(clamp(state.activeIdx + Math.sign(delta), 0, 3));
+    touchStart = null;
+  });
 
   const tabBtns = [...document.querySelectorAll('[data-macro-stop]')];
   const cards = [...document.querySelectorAll('[data-macro-card]')];
@@ -139,6 +153,7 @@ function initMacro3D() {
   tabBtns.forEach((btn, i) => {
     btn.addEventListener('click', () => {
       const targetP = i / (MACRO_STOPS.length - 1);
+      state.manualOrigin = state.scrollP;
       state.manualP = targetP;
       syncMacroUI(i);
     });
@@ -203,7 +218,8 @@ function initMacro3D() {
     const breathe = prefersReduced ? 0 : Math.sin(now * 0.0009) * 0.12;
 
     camera.position.set(camPos.x + dollyX, camPos.y + dollyY + breathe, camPos.z);
-    camera.lookAt(camLook.x, camLook.y, camLook.z);
+    // Raise the point of interest above the caption on upright phones.
+    camera.lookAt(camLook.x, camLook.y - (camera.aspect < 1 ? 0.34 : 0), camLook.z);
     keyLight.position.copy(lPos);
 
     if (fillEl) fillEl.style.transform = `scaleX(${clamp(state.curP, 0.04, 1).toFixed(4)})`;
@@ -221,12 +237,13 @@ function initMacro3D() {
   window.jtMacro3D = {
     setScrollProgress(p) {
       const next = clamp(p, 0, 1);
-      if (state.manualP !== null && Math.abs(next - state.scrollP) > 0.04) {
+      if (state.manualP !== null && Math.abs(next - state.manualOrigin) > 0.04) {
         state.manualP = null;
       }
       state.scrollP = next;
     },
     jumpTo(idx) {
+      state.manualOrigin = state.scrollP;
       state.manualP = clamp(idx, 0, MACRO_STOPS.length - 1) / (MACRO_STOPS.length - 1);
       syncMacroUI(idx);
     },

@@ -63,18 +63,20 @@ export function buildWorldUvBoxGeometry(boxes, tileM = 2.2) {
   return geo;
 }
 
-export function makeCurvedTileGeo(kind) {
-  const segs = 4;
+export function makeCurvedTileGeo(kind, segs = 5) {
   const ptsTop = [];
   const ptsBot = [];
+  // The cap bridges the elevated edges of two pans. Keep its underside
+  // above their lips instead of cutting into both rows at the seam.
+  const seat = kind === 'cover' ? 0.012 : 0;
   const thick = kind === 'cover' ? 0.017 : 0.015;
   for (let i = 0; i <= segs; i++) {
     const s = i / segs;
     const x = s - 0.5;
     const arch = Math.sin(s * Math.PI);
     const y = kind === 'cover' ? (0.032 * arch) : (0.020 * (1.0 - arch));
-    ptsTop.push([x, y]);
-    ptsBot.push([x, y - thick]);
+    ptsTop.push([x, y + seat]);
+    ptsBot.push([x, y + seat - thick]);
   }
   const pos = [];
   const idx = [];
@@ -111,6 +113,40 @@ export function makeCurvedTileGeo(kind) {
   return geo;
 }
 
+// Aspect-aware framing for the 18.11 x 26.18 m site. The limiting
+// dimension is the horizontal field of view on a portrait display.
+export function framingDistance(camera, distance, width = 33) {
+  const halfFov = Math.tan(camera.fov * Math.PI / 360);
+  return Math.max(distance, width / (2 * halfFov * camera.aspect) + 4);
+}
+
+// Reuse texture objects for materials that differ only by tint. Keep full
+// resolution on the close-up stage and cap offscreen mobile GPU allocations.
+const textures = new Map();
+export function surfaceTexture(url, isColor, anisotropy, detail = false) {
+  const compact = !detail && matchMedia('(max-width: 1024px)').matches;
+  const key = url + ':' + compact;
+  if (!textures.has(key)) {
+    const tex = new THREE.TextureLoader().load(url, loaded => {
+      const img = loaded.image;
+      if (!compact || img.width <= 1024) return;
+      const surface = document.createElement('canvas');
+      surface.width = 1024;
+      surface.height = Math.round(img.height * 1024 / img.width);
+      const ctx = surface.getContext('2d');
+      if (!ctx) return;
+      ctx.drawImage(img, 0, 0, surface.width, surface.height);
+      loaded.image = surface;
+      loaded.needsUpdate = true;
+    });
+    if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
+    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
+    tex.anisotropy = anisotropy;
+    textures.set(key, tex);
+  }
+  return textures.get(key);
+}
+
 export async function mountJiangtouPbrModel(renderer, opts = {}) {
   const { data, tileBuf, meta } = await loadJiangtouAssetBundle();
   const root = new THREE.Group();
@@ -122,15 +158,8 @@ export async function mountJiangtouPbrModel(renderer, opts = {}) {
   };
   root.add(layerGroups.base, layerGroups.walls, layerGroups.timber, layerGroups.roof);
 
-  const texLoader = new THREE.TextureLoader();
-  const maxAniso = Math.min(8, renderer.capabilities.getMaxAnisotropy?.() || 4);
-  const loadPbrTex = (url, isColor) => {
-    const tex = texLoader.load(url);
-    if (isColor) tex.colorSpace = THREE.SRGBColorSpace;
-    tex.wrapS = tex.wrapT = THREE.RepeatWrapping;
-    tex.anisotropy = maxAniso;
-    return tex;
-  };
+  const loadPbrTex = (url, color) => surfaceTexture(url, color,
+    Math.min(8, renderer.capabilities.getMaxAnisotropy()), opts.detail);
 
   const makePbrMat = (folder, tintHex, roughness, normalScale = 0.9, metalness = 0.03) =>
     new THREE.MeshStandardMaterial({
@@ -179,7 +208,7 @@ export async function mountJiangtouPbrModel(renderer, opts = {}) {
 
         const mountKind = (kind, n, floatOffset, baseHex, rough) => {
           if (n <= 0) return;
-          const geo = makeCurvedTileGeo(kind);
+          const geo = makeCurvedTileGeo(kind, opts.detail ? 8 : 5);
           const mat = new THREE.MeshStandardMaterial({
             color: 0xffffff,
             roughness: rough,
