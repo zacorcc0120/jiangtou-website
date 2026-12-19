@@ -941,6 +941,22 @@
     mm.add('(max-width: 1024px)', () => {
       masterPinned = false;
       masterST = null;
+      // Use the visible canvas as the scroll range on touch screens.
+      for (const [id, api] of Object.entries({
+        jiangtouCanvas3d: 'jtBrand3D', macroCanvas3d: 'jtMacro3D',
+        dayCycleCanvas3d: 'jtDayCycle3D', proSimCanvas: 'jtProSim3D'
+      })) {
+        const canvas = document.getElementById(id);
+        if (!canvas) continue;
+        const sync = self => window[api]?.setScrollProgress?.(self.progress);
+        ScrollTrigger.create({
+          trigger: canvas.parentElement, start: 'top 78%', end: 'bottom 22%',
+          onUpdate: sync, onRefresh: sync
+        });
+      }
+      gsap.to('.hero-title', { yPercent: -22, opacity: 0, ease: 'none',
+        scrollTrigger: { trigger: '.mc-hero-overlay', start: 'top top', end: 'bottom 30%', scrub: true }
+      });
       if (mcSlotAnatomy && mcMorphStage && mcMorphStage.parentElement !== mcSlotAnatomy) {
         mcSlotAnatomy.appendChild(mcMorphStage);
       }

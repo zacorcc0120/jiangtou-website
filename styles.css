@@ -3702,3 +3702,32 @@ a {
     transition: none;
   }
 }
+
+@media (max-width: 1024px) {
+  .site-nav, .header-cta { display: none; }
+  .nav-toggle { display: inline-flex; }
+  .mc-viewport > *, .container > *, .mc-wf-grid > * { min-width: 0; }
+  #jiangtouCanvas3d, #macroCanvas3d, #dayCycleCanvas3d, #proSimCanvas { touch-action: pan-y pinch-zoom; }
+  .seg-btn, .nav-toggle, .mobile-drawer a { min-height: 44px; }
+}
+@media (max-width: 480px) {
+  .segmented-control { max-width: 100%; min-width: 0; scroll-snap-type: x proximity; }
+  .seg-btn { scroll-snap-align: start; }
+  .container { max-width: calc(100vw - 32px); }
+  .hero-title { font-size: clamp(26px, 8.3vw, 38px); }
+  .macro-stage-wrap, .daycycle-stage { height: clamp(330px, 49svh, 440px); }
+  .mobile-drawer { max-height: calc(100svh - 64px); overflow-y: auto; }
+}
+@media (max-width: 360px) {
+  .segmented-control.macro-tabs, .segmented-control.pro-domain-tabs {
+    display: grid;
+    grid-template-columns: repeat(2,minmax(0,1fr));
+    border-radius: 16px;
+  }
+  .segmented-control .seg-btn { min-width: 0; padding-inline: 5px; }
+  .band { overflow-x: clip; }
+}
+@media (max-width: 480px) {
+  .pro-console-grid { grid-template-columns: minmax(0, 1fr); }
+  .pro-console-card { grid-column: 1; min-width: 0; overflow-wrap: anywhere; }
+}
